@@ -1,0 +1,98 @@
+[
+  {
+    "module": "src/native/mac_display.m",
+    "original": "crates/seepui-app/src/mac_display.m",
+    "first_local_archive": "0.1.0",
+    "original_sha256": "0b01b06520436c3c67302b170687e044e9b3018517eac6105d4740bc0f91edee"
+  },
+  {
+    "module": "src/native/win_display.cpp",
+    "original": "crates/seepui-app/src/win_display.cpp",
+    "first_local_archive": "0.1.0",
+    "original_sha256": "6f2ee007f2a85c63edce2aeb4ce13c274b7b762c7041dbeae3e5cabc5978cc1a"
+  },
+  {
+    "module": "src/dx.rs",
+    "original": "crates/seepui-capture/src/platform/windows_hdr.rs",
+    "first_local_archive": "0.1.0",
+    "original_sha256": "a1f412ed1dd59be8ae19ec80c47e4a66802584c644eb69b258010ce244e01783"
+  },
+  {
+    "module": "src/media.rs",
+    "original": "crates/seepui-app/src/media.rs",
+    "first_local_archive": "0.2.0",
+    "original_sha256": "d5f8305f302328a6ffaa73288290f739d3b471e7e20ade580191894e911e668f"
+  },
+  {
+    "module": "src/media/loopback.cpp",
+    "original": "crates/seepui-app/src/media/loopback.cpp",
+    "first_local_archive": "0.2.0",
+    "original_sha256": "b02dfa6d108ec57179b4fbcc07ad913044b7349b8669a6d5f3ce098947fc3c1d"
+  },
+  {
+    "module": "src/media/mac_stream.m",
+    "original": "crates/seepui-app/src/media/mac_stream.m",
+    "first_local_archive": "0.2.0",
+    "original_sha256": "2ae50b2ad73b00708aae882eec1b28bea8a45f7e969e3ccbdf21ee5d361ec3e0"
+  },
+  {
+    "module": "src/media/movie.m",
+    "original": "crates/seepui-app/src/media/movie.m",
+    "first_local_archive": "0.2.2",
+    "original_sha256": "9588ccd5f2a76b2c5b52d0aef6f9b7ec2443fc77da11bfd7a00ddcfce7815321"
+  },
+  {
+    "module": "src/media/video.metal",
+    "original": "crates/seepui-app/src/media/video.metal",
+    "first_local_archive": "0.2.2",
+    "original_sha256": "4a1f2048ec146024a8a0be801b5df02af0f177195327f33aceedbba6ccb850bb"
+  },
+  {
+    "module": "src/native/video_gpu.cpp",
+    "original": "crates/seepui-capture/src/platform/video_gpu.cpp",
+    "first_local_archive": "0.2.2",
+    "original_sha256": "ae005fa3f0b1d853038e3ba7cc95c1078c1d0dad19ef2509eca63f361a79c15b"
+  },
+  {
+    "module": "src/native/video_gpu.hlsl",
+    "original": "crates/seepui-capture/src/platform/video_gpu.hlsl",
+    "first_local_archive": "0.2.2",
+    "original_sha256": "4b0dace816afdf542556d5cf24f5a43ae2a14330278f0161bf78f3f451531d1f"
+  },
+  {
+    "module": "src/media/encoder.rs",
+    "original": "crates/seepui-app/src/recording/encoder.rs",
+    "first_local_archive": "0.2.0",
+    "original_sha256": "126cc70d00eb86239d961e20a7ab2d1a24d643e41b5071972d0c2e53798f23e6"
+  },
+  {
+    "module": "src/media/timeline.rs",
+    "original": "crates/seepui-app/src/recording/timeline.rs",
+    "first_local_archive": "0.2.2",
+    "original_sha256": "f4a4c5e368d70d6c3c453f7dd2099d81ce524ea1741d7ff0d85eed5939879540"
+  },
+  {
+    "module": "src/media/movie.rs",
+    "original": "crates/seepui-app/src/recording/movie.rs",
+    "first_local_archive": "0.2.2",
+    "original_sha256": "351c3e24e8d3fb5c9280ad6cbf110a286d96d8161b76589be7b5a95d9f0a2da1"
+  },
+  {
+    "module": "src/native/mac_ink.m",
+    "original": "crates/seepui-app/src/mac_ink.m",
+    "first_local_archive": "0.3.7",
+    "original_sha256": "942058095cdc8be2dfad3cffbcd494b05e86e372ec7aaf2d37f125dc90396753"
+  },
+  {
+    "module": "src/native/win_ink.cpp",
+    "original": "crates/seepui-app/src/win_ink.cpp",
+    "first_local_archive": "0.3.7",
+    "original_sha256": "2cd52f00daadd30ce8cec3682763548d035b209847c1a546b21f88e5b44e3bf8"
+  },
+  {
+    "module": "src/native/mac_menu.m",
+    "original": "crates/seepui-app/src/mac_menu.m",
+    "first_local_archive": "0.3.3",
+    "original_sha256": "c9dc9ddcd53c3a60d4899f8b49a732b7677a4cf7d371937ddf5ecccb852444f4"
+  }
+]

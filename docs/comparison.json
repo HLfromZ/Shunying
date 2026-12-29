@@ -1,0 +1,1368 @@
+{
+  "base": "835ff4ead04431a6c744a5cfde6391bef7bc270e",
+  "artifacts": {
+    "macOS-arm64": {
+      "archive": "9f3c4b001a2f3f5efbab9f1424366ba404632001a5fcc17b4bc776c552cb6113",
+      "executable": "821baed5d529f1c09a3d929f5e2783d0cffa4e30fd01d328ddb57f8ef1e60d2f"
+    },
+    "Windows-x64": {
+      "archive": "c216f9e08592256eedacf2745fd9988d2c5ec07bf2346dae2d976454b04fa429",
+      "executable": "a429572cbd416dfc77b718056c5ecd01030211414c0bb6aff7bdf0ae411429fd"
+    }
+  },
+  "archive": "2fdb41b0df9f1bca847b75ec0134ce8bdde3fd63118eb0058a33e7eacfffed31",
+  "files": [
+    {
+      "path": ".github/workflows/dev.yml",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "090f04838000487bf1707e053462be216597768c3904a46a6f200b64f07a21f5",
+      "snapshot": "4b9354dd496fc51e60a3c57923488d17376ebc9b4db705d8bead21df45b2e5f0",
+      "shared_runs": 0
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "4ba647daf019b65f9d32157eac8a9644bc9a1c5df85ba22952d3d7619d29ebe9",
+      "snapshot": "26d60d1ea130c2398fd852afd7dd1ae0d69c46950fd4524d74e4b004d7ae8680",
+      "shared_runs": 0
+    },
+    {
+      "path": ".gitignore",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "7c99466d842f209cad728db18076fa5405b7c37feaa4a27f1cfd102801cd4729",
+      "snapshot": "7c99466d842f209cad728db18076fa5405b7c37feaa4a27f1cfd102801cd4729",
+      "shared_runs": 0
+    },
+    {
+      "path": "Cargo.lock",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "1a9536856b01601825492fa35bdd98fbdd34a760f10113860fb4cf72dee64e22",
+      "snapshot": "f659a477f032f43559255c2ccf2636962136e6487d79950cc2f3697cbf8580aa",
+      "shared_runs": 0
+    },
+    {
+      "path": "Cargo.toml",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "7194b0b96a397c41bc9bfa0da3d979490bdefc8eabfe2ab150188d53f472cd8a",
+      "snapshot": "4917c0919e1d050486f9f7fdcf6f54c2c1806707d29395d993d70c52289fe6cf",
+      "shared_runs": 0
+    },
+    {
+      "path": "LICENSE",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "snapshot": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "shared_runs": 0
+    },
+    {
+      "path": "README.md",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "f3e38771abcd36eb918169e1ec2dbba73ddba98daab212d3541920b143839ec2",
+      "snapshot": "f3e38771abcd36eb918169e1ec2dbba73ddba98daab212d3541920b143839ec2",
+      "shared_runs": 0
+    },
+    {
+      "path": "README_zh-CN.md",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "d3e32215527974020d43745ddab32dcd9cc078fa8c81df3298df3428225fbe13",
+      "snapshot": "d3e32215527974020d43745ddab32dcd9cc078fa8c81df3298df3428225fbe13",
+      "shared_runs": 0
+    },
+    {
+      "path": "SHUNYING.md",
+      "kind": "added",
+      "first": "0.1.0",
+      "upstream": null,
+      "snapshot": "78d02a7deca8a09fe243a4ff31bedd6be46fc0953607c936b5893baad998a304",
+      "shared_runs": 0
+    },
+    {
+      "path": "assets/readme/features.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "1e853085fadd6981605f1572b42468ce7f71d198ce166d1240dc424dbd11b1b6",
+      "snapshot": "1e853085fadd6981605f1572b42468ce7f71d198ce166d1240dc424dbd11b1b6",
+      "shared_runs": 0
+    },
+    {
+      "path": "assets/readme/features.zh-CN.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "1f7af6da58864f38ff924532f23e6a1aae47a86083aa901893cdb93505fbd4b6",
+      "snapshot": "1f7af6da58864f38ff924532f23e6a1aae47a86083aa901893cdb93505fbd4b6",
+      "shared_runs": 0
+    },
+    {
+      "path": "assets/readme/hero.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "b071577a60b88f277fad49d914453f94f24b301edebc664bc67d0379cf68036f",
+      "snapshot": "b071577a60b88f277fad49d914453f94f24b301edebc664bc67d0379cf68036f",
+      "shared_runs": 0
+    },
+    {
+      "path": "assets/readme/hero.zh-CN.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "f5e389744b33c5798feef014ee31444bb3582dbc2714b2724d612e5a530841fb",
+      "snapshot": "f5e389744b33c5798feef014ee31444bb3582dbc2714b2724d612e5a530841fb",
+      "shared_runs": 0
+    },
+    {
+      "path": "assets/readme/showcase.zh-CN.png",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "00e4a310da0f9bf2732c22780ec8a1a9f0ce1735632cd870548b70eb7527969b",
+      "snapshot": "00e4a310da0f9bf2732c22780ec8a1a9f0ce1735632cd870548b70eb7527969b",
+      "shared_runs": 0
+    },
+    {
+      "path": "assets/readme/showcase.zh-CN.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "6ced524e476750b1e3fb4527fe88e56fc73ac4b5de64b1593da136d5ec014ed1",
+      "snapshot": "6ced524e476750b1e3fb4527fe88e56fc73ac4b5de64b1593da136d5ec014ed1",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/Cargo.toml",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "f3a8d39a36e2b0d3ab82dcb96268770b16c801ae44165a23d86433490f52f022",
+      "snapshot": "090067849d9f8de505c1a334c25929be1b4144586eb3727c513a83908a51ee2e",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/Info.plist.ext",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "b758275f78319ad6a089e9291a4df5321e4c2c3700b9fb2bd557a1709d1cca4d",
+      "snapshot": "2c9207a29fd3a615f5638922494766f78e5e50f01e2ba4ef16e62979104ed6db",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/brand/app-icon.icns",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "206b4c971e17ad3cd0b9f02649bccc7c31ff3a0cef96cd69310e6f8ea64290f8",
+      "snapshot": "d70a30d630312939229cfa6b2bbd2d3a7330a2bb9199eb1568e95d6af79a6a3a",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/brand/app-icon.ico",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "ea623ed64548a7ce784e6ed6eb75c72afd0d3590c74d493902d0c4ac7e96c783",
+      "snapshot": "dfbfc59c2270e7682c18dc4442455ab283293d304f5f4ae7f57905e3d4097eb2",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/brand/app-icon.png",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "001cdc9bb64787b47e01bf960fc6d1c8e883054ec8dc47620861f569477a4c76",
+      "snapshot": "f56bc2615176a177433ee4289487b8f5eca57687c802767a795241b3c80a286f",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/brand/seepui-icon.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "be1ce403909edf5437a141ab8297bb74014a8243160bdd8cb3f59368436163f7",
+      "snapshot": "be1ce403909edf5437a141ab8297bb74014a8243160bdd8cb3f59368436163f7",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/brand/shunying.svg",
+      "kind": "added",
+      "first": "0.1.0",
+      "upstream": null,
+      "snapshot": "42d63a7fe219ffa5cb1027bb18ee88fafa06445a91971785b20f186f4b71c779",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/arrow-down.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "2b641c7a59d39450edfed72067fcc9940a1a316a737346af23b4b9103c0689f2",
+      "snapshot": "2b641c7a59d39450edfed72067fcc9940a1a316a737346af23b4b9103c0689f2",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/arrow-up-right.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "50b2503b9d11881142255466b7e3461d022b919735841c321d72003ac9959fe1",
+      "snapshot": "50b2503b9d11881142255466b7e3461d022b919735841c321d72003ac9959fe1",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/brush.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "70a2174ebd2601367ba0e8ce6ddb3d6a844d5d17e24235197f04481a1bed27e9",
+      "snapshot": "70a2174ebd2601367ba0e8ce6ddb3d6a844d5d17e24235197f04481a1bed27e9",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/check.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "7f33acc9a77a61659531044525fc008edebe215bf4dcf1c789c8674ad3277db0",
+      "snapshot": "7f33acc9a77a61659531044525fc008edebe215bf4dcf1c789c8674ad3277db0",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/circle.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "3a991bd47beaf9874fba6fdf87bbba442970a89b5e6aa391558bc8b0a00a0513",
+      "snapshot": "3a991bd47beaf9874fba6fdf87bbba442970a89b5e6aa391558bc8b0a00a0513",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/copy.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "ea80e566c7a12628a447cb53179b19aea4f60b9143e2becd0d0f20bf260e5718",
+      "snapshot": "ea80e566c7a12628a447cb53179b19aea4f60b9143e2becd0d0f20bf260e5718",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/crop.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "9229f7832445ee0caa15eecd6323397a3ebb5c9a124f923212605ad3529d64b8",
+      "snapshot": "9229f7832445ee0caa15eecd6323397a3ebb5c9a124f923212605ad3529d64b8",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/folder-open.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "ee57452b40e71df310214091dd9da1941a397c83197b8ff8d7ae66dd4242578b",
+      "snapshot": "ee57452b40e71df310214091dd9da1941a397c83197b8ff8d7ae66dd4242578b",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/grid-3x3.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "6c24155397cf0e751c05931bae68e67e4fe0fd58baeb7b29e9f80c90ed1d5194",
+      "snapshot": "6c24155397cf0e751c05931bae68e67e4fe0fd58baeb7b29e9f80c90ed1d5194",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/grip-vertical.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "ddf3a20c45869614f7b49dd14c5cbaba026d4155382e30b0ae8418f31c1ce2c5",
+      "snapshot": "ddf3a20c45869614f7b49dd14c5cbaba026d4155382e30b0ae8418f31c1ce2c5",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/highlighter.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "8e6662b0c5bded9e68721e87592270c27af6e89321076e356eba8bb8b0d98a00",
+      "snapshot": "8e6662b0c5bded9e68721e87592270c27af6e89321076e356eba8bb8b0d98a00",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/history.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "a98ff758157910b9fc9d42d5d5dc80c2f4e037afa5f8ea4dee5f5649f03d438d",
+      "snapshot": "a98ff758157910b9fc9d42d5d5dc80c2f4e037afa5f8ea4dee5f5649f03d438d",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/keyboard.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "f509925ca81964ed06251ad4702e989bb81a566ffc74d15c2226b4f07ded67be",
+      "snapshot": "f509925ca81964ed06251ad4702e989bb81a566ffc74d15c2226b4f07ded67be",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/minus.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "a0c743ab6dbf545d8a6e19ef3874f48ede686ce68d25e231bd81f540d97b1f19",
+      "snapshot": "a0c743ab6dbf545d8a6e19ef3874f48ede686ce68d25e231bd81f540d97b1f19",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/monitor.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "d1a443233345724859de8e4fb48968ba91e885e12ddbd710701548bd91b39428",
+      "snapshot": "d1a443233345724859de8e4fb48968ba91e885e12ddbd710701548bd91b39428",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/pin.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "55e8e5e04bcb671179fc1dd589abf09cf6a1e71301ff14eb739419cfab6011e7",
+      "snapshot": "55e8e5e04bcb671179fc1dd589abf09cf6a1e71301ff14eb739419cfab6011e7",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/redo-2.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "557c4ad5ae8c824b87927fa7660cb0fdb3df8edaf930ca7e6b697279ee0e11ca",
+      "snapshot": "557c4ad5ae8c824b87927fa7660cb0fdb3df8edaf930ca7e6b697279ee0e11ca",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/rotate-ccw.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "622685386ab4017eabfde01cd74550a20b1924df233b353f73b6b155371f2afd",
+      "snapshot": "622685386ab4017eabfde01cd74550a20b1924df233b353f73b6b155371f2afd",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/save.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "ee9d56a7fec4b20dd6689546d41f68219ea8cbd67f99bd17a1bdaff5be6edb53",
+      "snapshot": "ee9d56a7fec4b20dd6689546d41f68219ea8cbd67f99bd17a1bdaff5be6edb53",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/scan-text.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "6c05f5346bf0a9c7cdf6132f7ae3428ea932e2206ace2480f41a3d3bdc6efd80",
+      "snapshot": "6c05f5346bf0a9c7cdf6132f7ae3428ea932e2206ace2480f41a3d3bdc6efd80",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/scroll-text.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "57739b59816cedf5b2fd92559784431ce59f3d14eb77eabb659591b6789e223d",
+      "snapshot": "57739b59816cedf5b2fd92559784431ce59f3d14eb77eabb659591b6789e223d",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/settings.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "0ae27fd0f81999229e3127ac96c5b32edfea448e291d509e76212b917551d66b",
+      "snapshot": "0ae27fd0f81999229e3127ac96c5b32edfea448e291d509e76212b917551d66b",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/square.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "bd979354f0ab184b95cecf03eedefe40c2dc65830ac6d7e60017b2b25a354acb",
+      "snapshot": "bd979354f0ab184b95cecf03eedefe40c2dc65830ac6d7e60017b2b25a354acb",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/stamp.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "ad9a1c0746c03fb0596ebd586bd5e4c9e9030b5eb210712ec13a79eabc8dff21",
+      "snapshot": "ad9a1c0746c03fb0596ebd586bd5e4c9e9030b5eb210712ec13a79eabc8dff21",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/trash-2.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "e63698acf757d3043fcb4a9ea6ffceff9dd84708707eafc879c86b34a6ff2786",
+      "snapshot": "e63698acf757d3043fcb4a9ea6ffceff9dd84708707eafc879c86b34a6ff2786",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/type.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "82c514732330f9c36c0f1f7fd1034634fa6ad21ba2016ffa76cf5d9608c3d6b1",
+      "snapshot": "82c514732330f9c36c0f1f7fd1034634fa6ad21ba2016ffa76cf5d9608c3d6b1",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/undo-2.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "a6619b53dbee1091d81dd2fea1ae5e4b76c5345e2984ef9e76f8299da4506b76",
+      "snapshot": "a6619b53dbee1091d81dd2fea1ae5e4b76c5345e2984ef9e76f8299da4506b76",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/assets/icons/x.svg",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "4a9cdab38fbb96162e7dace28e33f4ca0e49d8963a6162abc3d4691b7d675117",
+      "snapshot": "4a9cdab38fbb96162e7dace28e33f4ca0e49d8963a6162abc3d4691b7d675117",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/build.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "0c9e5d98f9813508f156c1e920cdeb962cbb54c930b07b828f84c73109a7f0d0",
+      "snapshot": "d16bc5a847b6836d92b42be57f1e6aabbaa7ea119d60e9d2527f90a6cff0763a",
+      "shared_runs": 4
+    },
+    {
+      "path": "crates/seepui-app/locales/de-DE.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "1bbec524441e1e04c1fd57c8c1fd32addf197a89c7b44bb54aead32617b6d40b",
+      "snapshot": "b3e4a271663c759852360885b60e881711c2321c79c9f62be6d4923267ecc212",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/en-US.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "cf1e5c4337d61844e9740c09eabb3aed51e387a042b71464853273ea5b559411",
+      "snapshot": "c7b92c453881c7ec1277adc58153eec5ea52970e500f770cec9b04271f1b553a",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/es-ES.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "62dabb4bcf35d3c0d81892c79dc9cd92b00501dc0ed27dc35495d95d3be76948",
+      "snapshot": "a8996da762e501a58c12e6b3745f655d128c221aec7c45f2be857b8edd07f982",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/fr-FR.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "a2860ac36ac5a75a292338c3d1b6b3c225abb88d8685c1f417586bafa9929a97",
+      "snapshot": "d6673814ae1436b389919ae694eb3345e60967a70af723bc2206fb4c84ffdb7d",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/it-IT.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "c9c921a5b4215121550ddd1041dbcef8f34f6b21c753fae43d5fd457ce5d8f5c",
+      "snapshot": "36facb2c908a2c403d4ff47360d108c79a5728f4ff6ceb52042337d75ca93a4b",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/ja-JP.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "056d837f0ef1ba9a54a483df61ca2ffece5b94e663ee57c87fb1c2466cde07e6",
+      "snapshot": "9a9e5dd98e5be3341a038f699169407f1e628b2e1f6a5fdb4c3bda385921c5c9",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/ko-KR.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "cc7551fb0beb60b41c84cab4b8bcd73202ea08c4a9c103d558b90dc95e8ef0e2",
+      "snapshot": "a46c91de713078ecf128bc1139941c8b848121e86317526cffeb4b18d9c112ca",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/pt-BR.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "f625eff7eac3771ed34dba5015b4f25521fe5096e1d26c5201f95534e3fe08e5",
+      "snapshot": "7f44cd7c6607bff93fcbe7068c466f341f68cb8b010f113a2bca8b2da6ec366e",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/ru-RU.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "07ba89b53816bf4490edb177cdfd82841b6e96c827b662b3a183e8bd47c30503",
+      "snapshot": "afe85c576bd7351bfac67a4561c5e4ce77faee4843b6b536fed7ae72eea3108f",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/zh-CN.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "815617f0dc4c812164b7ee08dc4e5555f2779a802b980cddf5ea0094195dfbd1",
+      "snapshot": "0d2bc6c5e6ca325b6882023f23d1e82075f59d64a773ac42621604df3f17488a",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/locales/zh-TW.ftl",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "357b4fcdbb0cdc62da0ab32892c3b4b6204f2ca657611a1439f208dedb485e5a",
+      "snapshot": "d4968c122db41fb02974ff6585b977ba52b4858370fa674d847fc93c5bb87797",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/seepui.rc",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "6f6ad6c526082b46e77da2e7b99c675f1040c4016b091375009fe4c33f674a6c",
+      "snapshot": "093b94b9fbf47fec39b8b778daf8a78fd5189f5e842a667381ce5bc668756777",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/app.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "02224e4ac03856b935f6303724ba194399ab2de3528fae2d809d96932a77c449",
+      "snapshot": "879cdc8c1a3957fb0e724ad78ecbdd80d2cd34ad74debc79f7edc087ef4002c8",
+      "shared_runs": 1695
+    },
+    {
+      "path": "crates/seepui-app/src/app/interaction_tests.rs",
+      "kind": "added",
+      "first": "0.1.1",
+      "upstream": null,
+      "snapshot": "f1df398235c97ce7b05481c202638f9da2d323fb4f5b06f6560c09f1b442a3d8",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/app/mac_menu.rs",
+      "kind": "added",
+      "first": "0.3.3",
+      "upstream": null,
+      "snapshot": "a0c5e3e259b4b0400627185b46d955198ccca75055b5eb3bd80aecf0e7546cf1",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/i18n.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "7b706f978540cf00a5b1bce900677721f19bc691a4d32268324b5017b4a3cc09",
+      "snapshot": "7b706f978540cf00a5b1bce900677721f19bc691a4d32268324b5017b4a3cc09",
+      "shared_runs": 111
+    },
+    {
+      "path": "crates/seepui-app/src/icons.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "69c0a9f90e72f356530b67ba166623f7ab7df848f601f2884856a4bdec5eea85",
+      "snapshot": "098f737e9bb8e54b7120e56636249d381daa17ed4d98cfaa5f4a13d84d7c2d3b",
+      "shared_runs": 109
+    },
+    {
+      "path": "crates/seepui-app/src/mac_display.m",
+      "kind": "added",
+      "first": "0.1.0",
+      "upstream": null,
+      "snapshot": "0b01b06520436c3c67302b170687e044e9b3018517eac6105d4740bc0f91edee",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/mac_display.rs",
+      "kind": "added",
+      "first": "0.1.0",
+      "upstream": null,
+      "snapshot": "0b9807578009202db73879af37713911bb474b4dfdc8817db36913b6c0803188",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/mac_ink.m",
+      "kind": "added",
+      "first": "0.3.7",
+      "upstream": null,
+      "snapshot": "942058095cdc8be2dfad3cffbcd494b05e86e372ec7aaf2d37f125dc90396753",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/mac_menu.m",
+      "kind": "added",
+      "first": "0.3.3",
+      "upstream": null,
+      "snapshot": "c9dc9ddcd53c3a60d4899f8b49a732b7677a4cf7d371937ddf5ecccb852444f4",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/main.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "2d30d34fb7f4b4c2e62ac42e04791fea72911b7d9902b8b046099d60a950d935",
+      "snapshot": "1d9503c4f67e5aa230ffbc372ddca1de73566e322d809481f97a926bdf1b71a9",
+      "shared_runs": 7
+    },
+    {
+      "path": "crates/seepui-app/src/media.rs",
+      "kind": "added",
+      "first": "0.2.0",
+      "upstream": null,
+      "snapshot": "d5f8305f302328a6ffaa73288290f739d3b471e7e20ade580191894e911e668f",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/media/loopback.cpp",
+      "kind": "added",
+      "first": "0.2.0",
+      "upstream": null,
+      "snapshot": "b02dfa6d108ec57179b4fbcc07ad913044b7349b8669a6d5f3ce098947fc3c1d",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/media/mac_stream.m",
+      "kind": "added",
+      "first": "0.2.0",
+      "upstream": null,
+      "snapshot": "2ae50b2ad73b00708aae882eec1b28bea8a45f7e969e3ccbdf21ee5d361ec3e0",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/media/movie.m",
+      "kind": "added",
+      "first": "0.2.2",
+      "upstream": null,
+      "snapshot": "9588ccd5f2a76b2c5b52d0aef6f9b7ec2443fc77da11bfd7a00ddcfce7815321",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/media/video.metal",
+      "kind": "added",
+      "first": "0.2.2",
+      "upstream": null,
+      "snapshot": "4a1f2048ec146024a8a0be801b5df02af0f177195327f33aceedbba6ccb850bb",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/recording.rs",
+      "kind": "added",
+      "first": "0.2.0",
+      "upstream": null,
+      "snapshot": "d15e9a802e0012dbedd7f5a75fd8cb121e3029817a56e6676188b25d200641b1",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/recording/encoder.rs",
+      "kind": "added",
+      "first": "0.2.0",
+      "upstream": null,
+      "snapshot": "126cc70d00eb86239d961e20a7ab2d1a24d643e41b5071972d0c2e53798f23e6",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/recording/ink.rs",
+      "kind": "added",
+      "first": "0.3.0",
+      "upstream": null,
+      "snapshot": "4cbda296e5bff07c8f02af26af8741451183080b219839512147eaa919334667",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/recording/ink/composite.rs",
+      "kind": "added",
+      "first": "0.3.0",
+      "upstream": null,
+      "snapshot": "533bb417680f6c5674488896add4e61e58a85739883540503437f10442707a21",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/recording/ink/edit.rs",
+      "kind": "added",
+      "first": "0.3.2",
+      "upstream": null,
+      "snapshot": "4041aa15ba2a0c1b0270984955dc516b739ef60ef62628df4942ce386fae8746",
+      "shared_runs": 3
+    },
+    {
+      "path": "crates/seepui-app/src/recording/ink/input.rs",
+      "kind": "added",
+      "first": "0.3.7",
+      "upstream": null,
+      "snapshot": "d35afa6461019e10771837ee5f13a819a0c41c71eff84589a34dc05b0d1d0c41",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/recording/ink/screen.rs",
+      "kind": "added",
+      "first": "0.3.3",
+      "upstream": null,
+      "snapshot": "963e63f6e124bcdfe28ab40420479cee22aa91b056ba10f49a709eb8462ee214",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/recording/ink/toolbar.rs",
+      "kind": "added",
+      "first": "0.3.2",
+      "upstream": null,
+      "snapshot": "3a6a539ac122155baeeb0d662f6b3cde4ac0bb232d2fc6894584bde94934f906",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/recording/movie.rs",
+      "kind": "added",
+      "first": "0.2.2",
+      "upstream": null,
+      "snapshot": "351c3e24e8d3fb5c9280ad6cbf110a286d96d8161b76589be7b5a95d9f0a2da1",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/recording/timeline.rs",
+      "kind": "added",
+      "first": "0.2.2",
+      "upstream": null,
+      "snapshot": "f4a4c5e368d70d6c3c453f7dd2099d81ce524ea1741d7ff0d85eed5939879540",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/shortcut_ui.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "5b81585f905555ffc062144274d4a1b9f2dddeac682882900b971bde5511878b",
+      "snapshot": "5b81585f905555ffc062144274d4a1b9f2dddeac682882900b971bde5511878b",
+      "shared_runs": 422
+    },
+    {
+      "path": "crates/seepui-app/src/state.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "0548f2c4c4693a74cda3ec5bf2829e83c15f3a06b575fe7df415430220694506",
+      "snapshot": "8b2d8c91636dc6e052ecf6b2f14a85c52d81089fc24d2b98818fef127590ee17",
+      "shared_runs": 647
+    },
+    {
+      "path": "crates/seepui-app/src/text_raster.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "cb68d9d5608c23c505e71690de575f617f18024df9269c121cdfaac182f62d2a",
+      "snapshot": "11b8b6281444f1f7e4ac42b95b20c8284392ef4a1e8309e12ebd5946798b072a",
+      "shared_runs": 278
+    },
+    {
+      "path": "crates/seepui-app/src/update.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "3825da74de8d21e7a7a575bc4a04e766560d13102f5ebceac25b245cdd5f8e91",
+      "snapshot": "29954c83028bdcc160713c83db43fad87660abc28b1aea76c0357c6c2f3ec535",
+      "shared_runs": 58
+    },
+    {
+      "path": "crates/seepui-app/src/win_display.cpp",
+      "kind": "added",
+      "first": "0.1.0",
+      "upstream": null,
+      "snapshot": "6f2ee007f2a85c63edce2aeb4ce13c274b7b762c7041dbeae3e5cabc5978cc1a",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/win_display.rs",
+      "kind": "added",
+      "first": "0.1.0",
+      "upstream": null,
+      "snapshot": "82ccd2e6381eda3f446eae98cd75f4afbf0eb463c8ad18ded6373c45820f2ba6",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/win_ink.cpp",
+      "kind": "added",
+      "first": "0.3.7",
+      "upstream": null,
+      "snapshot": "2cd52f00daadd30ce8cec3682763548d035b209847c1a546b21f88e5b44e3bf8",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-app/src/windows.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "5bf37dc03264f6c7aeee1bcf4b68aed45838a273c2aea99afe032264163cb1a2",
+      "snapshot": "5bf37dc03264f6c7aeee1bcf4b68aed45838a273c2aea99afe032264163cb1a2",
+      "shared_runs": 1
+    },
+    {
+      "path": "crates/seepui-app/src/windows/about.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "b38a79bf576e40139c7a81c83143a6d19085fa705ffdfa736ef201842b243a90",
+      "snapshot": "2526ef007727e1b702a33d0d7f75ffa89f3fea94da2656915e6de3dc1e9528ce",
+      "shared_runs": 23
+    },
+    {
+      "path": "crates/seepui-app/src/windows/capture_overlay.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "67e187bdffc4c91b19a9ff98d43238e603749d35923877b3748107dd77fa5b0b",
+      "snapshot": "e5cad37a6591d10cf2390e816e5c5bdc5ea032a856d6c569675c380b288a5cc4",
+      "shared_runs": 1585
+    },
+    {
+      "path": "crates/seepui-app/src/windows/capture_overlay/paint.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "0fb87ca5af3af00d3d8e96fe0ca34f5c95c59a49bfc5eb5112353e4f4bc821ab",
+      "snapshot": "db153fc7a772c90fed68540580bb7a7597960afac5e9119a7a82e34df50db2e0",
+      "shared_runs": 386
+    },
+    {
+      "path": "crates/seepui-app/src/windows/capture_overlay/toolbar.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "9dd68ead09d48e4dd7ede9ef8e7eba9c5d0158d039c1cf59db99a324b8920ff8",
+      "snapshot": "09f0855d1da84d5a2519fe428568fc887910b4005d7e3d9cdd671b19f31f5e39",
+      "shared_runs": 1212
+    },
+    {
+      "path": "crates/seepui-app/src/windows/pin.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "2448a83b34d911d22790c416a8211d64f5261c5db8da2da2a2a7690048e2beda",
+      "snapshot": "51aa9b05d46ed49be389ce10694f3f26fb7200a28beba03ed6db72ce204489c4",
+      "shared_runs": 312
+    },
+    {
+      "path": "crates/seepui-app/src/windows/scroll_capture.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "3a36d214ec25cd819c53876d785b360d61bea282643764a3d827e388b6f7d57a",
+      "snapshot": "d30a1722dd933225c1dc5634539f30854e562faf0f0a4f9ebec0d4c7fe5a836d",
+      "shared_runs": 145
+    },
+    {
+      "path": "crates/seepui-app/src/windows/settings.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "a11a4b1f5c5c3079969d2cc9800cecfd43d0e7fdd968cdccefd5983257722a0f",
+      "snapshot": "5b4d31b7b632a73a9a3b18cce23fe6ce5011fff57344de5065cb7dffc3574418",
+      "shared_runs": 1059
+    },
+    {
+      "path": "crates/seepui-capture/Cargo.toml",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "ae0096e8d5dc3c8c6661a0bd24dba66e51979a77712b2abd04429f6e70a7071d",
+      "snapshot": "e1b3f5112f4b1725d997a13db7fbce20bac54a623afe3976a39cdadfa97e1748",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-capture/build.rs",
+      "kind": "added",
+      "first": "0.2.2",
+      "upstream": null,
+      "snapshot": "1ae7915f4bd55c6afab62355fd06bc89c2a03ac1a1a52a8a28bbac88a400913b",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-capture/src/backend.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "8c13311304c69081fbbc5556c79d3253146f27c9e234f585f8c4c519e997852a",
+      "snapshot": "4fafd903e351b6a71b437fd634aec621b0e40e2e7d0fa8783c24cc32f0a426a0",
+      "shared_runs": 26
+    },
+    {
+      "path": "crates/seepui-capture/src/lib.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "49b4d8954ef3ea23c5f76eb6c16b9cafec9b09f94416d6f9b53fb263b484da2b",
+      "snapshot": "eacef32b29da4765855398f6749cd05d9682ddfb566c9b6809772f7dc70f11b7",
+      "shared_runs": 4
+    },
+    {
+      "path": "crates/seepui-capture/src/paged_rows.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "9671c138cff5d140b169d4336ba326f12a287c715ce1a3081129df4965f61385",
+      "snapshot": "9671c138cff5d140b169d4336ba326f12a287c715ce1a3081129df4965f61385",
+      "shared_runs": 670
+    },
+    {
+      "path": "crates/seepui-capture/src/platform.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "6b372ce9c557433db03d2102a3235d7ecca5e4d2446ecc928cecceb8dd8b38ee",
+      "snapshot": "0da037fde651c604e31e2f4a5020345fcd87a6a9c4057eddb5696d30d0af2659",
+      "shared_runs": 61
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/generic.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "bdfa01159976a34373c9f2a5c862ea7370786765f77f3a6d0fdc2d7ed6379b47",
+      "snapshot": "db97c0d77b8c3a0156e2656ee741caf6bce107f6d0f7bd5df6246d14e1f92f0f",
+      "shared_runs": 247
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/linux_x11.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "9b95bde1b45dd1398009f807f0c58a4119f86049334944fca0fa7f3f07da68a2",
+      "snapshot": "9b95bde1b45dd1398009f807f0c58a4119f86049334944fca0fa7f3f07da68a2",
+      "shared_runs": 88
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/macos.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "819953fca16f8da99f6b62b535a3358bf0d25d2ba87ba3540653d34956e061a5",
+      "snapshot": "d46e7591085ca31665f289a7c262c67313a8017d07056d0fd08c5dd9503af51e",
+      "shared_runs": 292
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/macos_ax.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "7fa7c020818f5dcaaf3a28eedb1789643ff8cbc8279b52adfaef33129b1393d4",
+      "snapshot": "4a1dfbea71f580e11478e1a11f7423f3b385521e98015fd81eb3d0375b72081e",
+      "shared_runs": 399
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/macos_hdr.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "befdd01d472d386c374a4928f8e01e8dfbb1acf2bf3c659adc4165eed2f27426",
+      "snapshot": "c7fae5541cb584c46ca35d21d53efb4d65d00f09ce647a50f273ecb55219d283",
+      "shared_runs": 114
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/video_gpu.cpp",
+      "kind": "added",
+      "first": "0.2.2",
+      "upstream": null,
+      "snapshot": "ae005fa3f0b1d853038e3ba7cc95c1078c1d0dad19ef2509eca63f361a79c15b",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/video_gpu.hlsl",
+      "kind": "added",
+      "first": "0.2.2",
+      "upstream": null,
+      "snapshot": "4b0dace816afdf542556d5cf24f5a43ae2a14330278f0161bf78f3f451531d1f",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/windows_gdi.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "48cb4348df036022cffd0e9ba68199dca310d2c0c3a39b66887bf5c46a337630",
+      "snapshot": "48cb4348df036022cffd0e9ba68199dca310d2c0c3a39b66887bf5c46a337630",
+      "shared_runs": 111
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/windows_hdr.rs",
+      "kind": "added",
+      "first": "0.1.0",
+      "upstream": null,
+      "snapshot": "a1f412ed1dd59be8ae19ec80c47e4a66802584c644eb69b258010ce244e01783",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-capture/src/platform/windows_uia.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "db12d700732b3d8ee1668ff904229e2561f18d6df60b570274ec06535a00da88",
+      "snapshot": "b701c1c3a4e039745cebb4f576d9c1c4d2791525c64d50f3abbe669d6e62994b",
+      "shared_runs": 143
+    },
+    {
+      "path": "crates/seepui-capture/src/scroll.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "e83bf6ac8055a8a4c279d1af3973cc32ae05861e274d138e052ef5cabf2b0b1f",
+      "snapshot": "07b5e70285fb5e8e72b22d4d1ed3a618890830ecdb1a02186a72d319c349dc7a",
+      "shared_runs": 1627
+    },
+    {
+      "path": "crates/seepui-capture/src/scroll/motion.rs",
+      "kind": "added",
+      "first": "0.1.3",
+      "upstream": null,
+      "snapshot": "329d9d2f425d37e4b5df36fd61573bc622f4716bbc54ac6dd7a5ad4eabda6c02",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-capture/src/scroll/pan_tests.rs",
+      "kind": "added",
+      "first": "0.1.3",
+      "upstream": null,
+      "snapshot": "049b24102b96d6a93ac438d034847d7ffac3fc85a5ee451f10e0b9501179866f",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-capture/src/scroll/plane.rs",
+      "kind": "added",
+      "first": "0.1.3",
+      "upstream": null,
+      "snapshot": "89b5a2d8442d9a594e4ff90b067caaf566a077677e61217f91ff3b617d7b0399",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-capture/src/smart_select.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "14249ae3e5112d2fcd0d8aa8e734dcc19ecc2e7bca84c2cf74b8963ee28f2be2",
+      "snapshot": "82b414aab0fed90367b35815a1f1f1b76185bffb9974e8add9e9900bc7207fc6",
+      "shared_runs": 59
+    },
+    {
+      "path": "crates/seepui-capture/src/visual_select.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "691c36e33d89843bcfcd2de48cd92c8ac46360af418d1a5d5cc619cd8754eeec",
+      "snapshot": "65f0fa5b55c04663d78206fa330a581e70f8404fff80169375362d14b9e128b3",
+      "shared_runs": 535
+    },
+    {
+      "path": "crates/seepui-core/Cargo.toml",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "3eb336ac8d5ebe18321dee31d15aa8f3ac66d1f4cddaeee5e71088d4297e67aa",
+      "snapshot": "4fd904dc650e567917b108e5c6b92d06342077b42080a603c50d6be8ffd8ca35",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-core/src/color.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "e9515c74a02b0da6852dae70935e08ff2d6feb0b73cd22aa74369f1b7704b014",
+      "snapshot": "e9515c74a02b0da6852dae70935e08ff2d6feb0b73cd22aa74369f1b7704b014",
+      "shared_runs": 47
+    },
+    {
+      "path": "crates/seepui-core/src/config.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "e7511577676ccf16adebecd797823bbb12673d076dd69e29e5cffddec56db543",
+      "snapshot": "64cba98768a9abcd9a3b83b9cd9324ebee439a22bd6bc92f97705c2034a0ec1c",
+      "shared_runs": 227
+    },
+    {
+      "path": "crates/seepui-core/src/error.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "3f2e3151d53c221e0d7f14bc4399f551a08e3e2d1ebea1b1259a8b7daf3c5d29",
+      "snapshot": "3f2e3151d53c221e0d7f14bc4399f551a08e3e2d1ebea1b1259a8b7daf3c5d29",
+      "shared_runs": 8
+    },
+    {
+      "path": "crates/seepui-core/src/geometry.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "424b3ab3bcc43910aad91b5c3519bc25b82a744f66282f637cee8145d65b6b3f",
+      "snapshot": "424b3ab3bcc43910aad91b5c3519bc25b82a744f66282f637cee8145d65b6b3f",
+      "shared_runs": 130
+    },
+    {
+      "path": "crates/seepui-core/src/hdr.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "8d88cf7a99467e3c841a7a04051dc55820b00565cf6bad3b6b51cdf5e1bf1972",
+      "snapshot": "8e77314e93e4025e32006b1d0b22eda1c4335c7a5d972595b149b8e721200c55",
+      "shared_runs": 275
+    },
+    {
+      "path": "crates/seepui-core/src/history.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "77ddfcde9ac9c3d668a59c8bf4007b91132b7bca4899918f74a4c7c7627554c9",
+      "snapshot": "14ebd7bdf5e39bb5607d15a59c0735561ac610734d53a8789ffe527f3170e9f0",
+      "shared_runs": 131
+    },
+    {
+      "path": "crates/seepui-core/src/image.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "e10e6b653c2f718757f86461e3a91f47cdcce3c15b5c5ed5c5500a522364c838",
+      "snapshot": "7d1a154d235397b4acba4ba3756c78ab2c11b7f95ecb7bbf3e40746a6714ade6",
+      "shared_runs": 368
+    },
+    {
+      "path": "crates/seepui-core/src/lib.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "f2a86b831d27a5296955a32392f4ae4d54daca304ebf9227dd70b00054e0d526",
+      "snapshot": "b4c89831e2abdd511d7b2973ba1887679439cb136d18618f2896795704db0b6f",
+      "shared_runs": 5
+    },
+    {
+      "path": "crates/seepui-core/src/spotlight.rs",
+      "kind": "added",
+      "first": "0.3.6",
+      "upstream": null,
+      "snapshot": "1894eec83bd832528f9183f4891a585f744be4c5150fa770eb9ca871a4fb32f1",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-core/src/ultra_jpeg.rs",
+      "kind": "added",
+      "first": "0.1.0",
+      "upstream": null,
+      "snapshot": "029360b86cf441ed6587be26207cacf480055322f92802f386570f3b3bc5adfc",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-core/src/video.rs",
+      "kind": "added",
+      "first": "0.2.0",
+      "upstream": null,
+      "snapshot": "20bd8eeccd2a846b901d567893ab65bb7b321278ad0eec1cc9faebf827813d7e",
+      "shared_runs": 1
+    },
+    {
+      "path": "crates/seepui-core/src/video/overlay.rs",
+      "kind": "added",
+      "first": "0.3.0",
+      "upstream": null,
+      "snapshot": "9bb20d78aca073b2648558d05bc8713c5096d224bd7b68da6665e5bebd48a24e",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-editor/Cargo.toml",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "ff8b193d8a9becb99d0cf7f9d567e755cf6692bbf4b997548ddcfdb1edf83beb",
+      "snapshot": "750544e32bd695442b32447417c65a52a932fd4869bd63090c288706704dfbdc",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-editor/src/annotation.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "90d412a89bfcbca64c968236cf21001a53b271083d6eeffaa3d04688113278c7",
+      "snapshot": "826bf19b3ed5832d462b190ef3e523adf8785413931f486a194c74781743a343",
+      "shared_runs": 203
+    },
+    {
+      "path": "crates/seepui-editor/src/document.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "fb05245522fd546b5e03bbbefe347b59619494de3e30c39a1e87ad0f03a08183",
+      "snapshot": "307c2cd26b7004efc1957edfdbbdce65323bf5ba0343c29efdd0db7aa3db7367",
+      "shared_runs": 413
+    },
+    {
+      "path": "crates/seepui-editor/src/history.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "c60177a94d1e4d54782e90446aeeb7621422670589e8788f854d5ff1254f0ef9",
+      "snapshot": "9d4680b0d267ceb492e2d2834ceb2ce500b08eb918454a63e1077707d7e89cd4",
+      "shared_runs": 56
+    },
+    {
+      "path": "crates/seepui-editor/src/lib.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "ab35d66716982e922b8956c98bd05eeae53efb55ba7623c2298a945663739c67",
+      "snapshot": "54ce3b719f9a5bf98cb7af207ac9a4b6f7015fca4f5968ffd7c1685a493aba5b",
+      "shared_runs": 2
+    },
+    {
+      "path": "crates/seepui-editor/src/mosaic.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "a9b808ef03e9df9fd37d6f209727e5a6daa5839464db229f7fcb64f87bf7fa4b",
+      "snapshot": "6f05aaffee233d75a1e998ba8a071280f6f451981b60d18ec22c80fb969e734e",
+      "shared_runs": 147
+    },
+    {
+      "path": "crates/seepui-editor/src/tool.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "63d0cbb4b8f9742ae4a3d67d3585cb4919ab99b549ca9df0c1011c572bcd5645",
+      "snapshot": "909a0e3191f42a7d79bb77786e868873703871a2e8c5e1eb50609fda09c13267",
+      "shared_runs": 47
+    },
+    {
+      "path": "crates/seepui-ocr/Cargo.toml",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "82f59d902dcbe3de53fec86cb215f54c0d1c0d3dfb1c763d12a8ea8f0ce28705",
+      "snapshot": "82f59d902dcbe3de53fec86cb215f54c0d1c0d3dfb1c763d12a8ea8f0ce28705",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-ocr/src/backend.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "e02fac9bf722de7e414a81c3edf23e2e14f0a40b50fb903584a062d0cd3b2014",
+      "snapshot": "e02fac9bf722de7e414a81c3edf23e2e14f0a40b50fb903584a062d0cd3b2014",
+      "shared_runs": 115
+    },
+    {
+      "path": "crates/seepui-ocr/src/backend/apple_vision.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "392c106b4906670c151c2f17530a56d8a2ac3b5dc9f9e395a92a43a55ddde891",
+      "snapshot": "392c106b4906670c151c2f17530a56d8a2ac3b5dc9f9e395a92a43a55ddde891",
+      "shared_runs": 559
+    },
+    {
+      "path": "crates/seepui-ocr/src/backend/franken_ocr.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "945a82e87bd11371965f5121feeca78b0d0a0b83c3c9a0f4abb8c2f5f8d181d6",
+      "snapshot": "945a82e87bd11371965f5121feeca78b0d0a0b83c3c9a0f4abb8c2f5f8d181d6",
+      "shared_runs": 278
+    },
+    {
+      "path": "crates/seepui-ocr/src/backend/pure_rust.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "353b5b569134a81e56ceafdf6183022df4fceb77e87541a7ae146372e90140fa",
+      "snapshot": "353b5b569134a81e56ceafdf6183022df4fceb77e87541a7ae146372e90140fa",
+      "shared_runs": 290
+    },
+    {
+      "path": "crates/seepui-ocr/src/download.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "bdee52b9a58946fdf2696b2294514bcc66fcbc8af30a265f4966618f9ffd8170",
+      "snapshot": "bdee52b9a58946fdf2696b2294514bcc66fcbc8af30a265f4966618f9ffd8170",
+      "shared_runs": 303
+    },
+    {
+      "path": "crates/seepui-ocr/src/engine.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "ec061feec4cafcc3d55106beb29aa7ab8f6a94d7e04d6589d90eb6ce4dfbbabe",
+      "snapshot": "ec061feec4cafcc3d55106beb29aa7ab8f6a94d7e04d6589d90eb6ce4dfbbabe",
+      "shared_runs": 61
+    },
+    {
+      "path": "crates/seepui-ocr/src/lib.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "3f7f795ee3c0fc1d7d16de3f096c5ae36b181296857bc35fe49e5278d9e2273c",
+      "snapshot": "3f7f795ee3c0fc1d7d16de3f096c5ae36b181296857bc35fe49e5278d9e2273c",
+      "shared_runs": 11
+    },
+    {
+      "path": "crates/seepui-ocr/src/model.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "92dc979a857ee63cd566daff67e537daec19eb3c4cc38ef57c5454e6a5dfd501",
+      "snapshot": "92dc979a857ee63cd566daff67e537daec19eb3c4cc38ef57c5454e6a5dfd501",
+      "shared_runs": 190
+    },
+    {
+      "path": "crates/seepui-ocr/src/selection.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "587326746446f432bb62ba40a43606ff5e03d06fe83bea37890bc6ba400a8016",
+      "snapshot": "587326746446f432bb62ba40a43606ff5e03d06fe83bea37890bc6ba400a8016",
+      "shared_runs": 166
+    },
+    {
+      "path": "crates/seepui-platform/Cargo.toml",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "71ad2a0cfb3b87f90aebcb3341cfe10845a0549127d793a4456a6f5265869d21",
+      "snapshot": "289f0effa0262e149e744e53421b4c4d2dfe3a004a9eac99a6784a2e278c3486",
+      "shared_runs": 0
+    },
+    {
+      "path": "crates/seepui-platform/src/autostart.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "5da32085570b45657bfe186f1e04ae71cc4afe37135eb2cc1e12f10be131ef8c",
+      "snapshot": "5da32085570b45657bfe186f1e04ae71cc4afe37135eb2cc1e12f10be131ef8c",
+      "shared_runs": 183
+    },
+    {
+      "path": "crates/seepui-platform/src/clipboard.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "da9ad690c28bb96d444b21b7783babf66b924473f67825054a8f41d55308c78b",
+      "snapshot": "86bbbb81d7c7896dbbd3fe5abf3327c0f16dd128f0aeca09d0c9456fc7ab74ec",
+      "shared_runs": 56
+    },
+    {
+      "path": "crates/seepui-platform/src/hotkey.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "bca5bed91e83e4f6746b5408daa0090e258edc1371943c5afc0fc37daa0ef61a",
+      "snapshot": "db2ab82c348e6dfcb5685013ec6a839ce865a20fc6cea4435d1e18c038706186",
+      "shared_runs": 206
+    },
+    {
+      "path": "crates/seepui-platform/src/hotkey/macos.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "028eea9f8954335a773b48a19dccc0ac534f0278af82667fc9bd964d864d66c0",
+      "snapshot": "32131e49c7760a272e563467520814b1847630cde24a4767cac272a5d414f83a",
+      "shared_runs": 406
+    },
+    {
+      "path": "crates/seepui-platform/src/lib.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "096d63f8153f71f687b4b93d94602dc8f1844896ff7f7e024ec0ecee74ec1572",
+      "snapshot": "6ae1763faa4933788bd9c36b039ca06dfa982b72192402234a889d1d42fcff75",
+      "shared_runs": 12
+    },
+    {
+      "path": "crates/seepui-platform/src/modifiers.rs",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "c9a72b1ecb013d9b7c3ad5f89a119ea0e7c869ff0cf53d868fc9dfadef0c27a5",
+      "snapshot": "c9a72b1ecb013d9b7c3ad5f89a119ea0e7c869ff0cf53d868fc9dfadef0c27a5",
+      "shared_runs": 196
+    },
+    {
+      "path": "crates/seepui-platform/src/overlay_window.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "5a36313be17b89eb8682a3a2ec66ba394f436ab1818a93aeda7117dbdca3fc62",
+      "snapshot": "21950443f03afc0a27ce6b325af7c0c212e0f518b0d8542fd91c643f0e3270b5",
+      "shared_runs": 138
+    },
+    {
+      "path": "crates/seepui-platform/src/overlay_window/linux.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "47a4640ae6f8be069ec2b0d2f690945a53b7360420cf7cc53c84cf832ea8c769",
+      "snapshot": "8edb30e1d57cff6beba38d191220ce13f3c69e9e89663e3e2a9e6dc768094d03",
+      "shared_runs": 295
+    },
+    {
+      "path": "crates/seepui-platform/src/overlay_window/macos.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "afd645b3411690a00d383e7002e9d07f43b8a8283d799a7033ca1c1a10322136",
+      "snapshot": "25fe6d623cdc49c923109d25fd009619a6022fb07ca2f28222aaefdec80eca7a",
+      "shared_runs": 218
+    },
+    {
+      "path": "crates/seepui-platform/src/overlay_window/windows.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "8b1b2db6a4e120a81d06fc280db4cd266e98cc325deb97fb53df6e7a12cce755",
+      "snapshot": "e8367c280a9893e92f2115aadb05663f6992102f3e01298a35e60d0bbc69e1e1",
+      "shared_runs": 266
+    },
+    {
+      "path": "crates/seepui-platform/src/tray.rs",
+      "kind": "mixed",
+      "first": "0.1.0",
+      "upstream": "0e2da2582a002c4f9c7f4ec38eb0f10b49089bbdbaae939211d332e5cb79b41e",
+      "snapshot": "60c34cad1ae2ca12b1ec08111ed1581a3d73032b316d3a9aaf99d9d0e37917ad",
+      "shared_runs": 204
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "kind": "same",
+      "first": "0.1.0",
+      "upstream": "60bca64cb18ba15b2b566e1d6f8e7afd4cebaf9974601f8079b417ed223ed09e",
+      "snapshot": "60bca64cb18ba15b2b566e1d6f8e7afd4cebaf9974601f8079b417ed223ed09e",
+      "shared_runs": 0
+    },
+    {
+      "path": "scripts/package-macos.py",
+      "kind": "added",
+      "first": "0.1.0",
+      "upstream": null,
+      "snapshot": "5e5ff1d1e94e63a44bcc2ef63df9e2ff0d603cfbe291865268b012cacdb104ed",
+      "shared_runs": 0
+    }
+  ]
+}
