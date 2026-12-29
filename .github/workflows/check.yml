@@ -8,7 +8,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, windows-2025]
-    runs-on: ${{ matrix.os }}
+    # Use native Apple Silicon first. A retry can use the separate Intel pool
+    # when GitHub cancels an unassigned arm64 job.
+    runs-on: ${{ matrix.os == 'macos-15' && github.run_attempt == '2' && 'macos-15-intel' || matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -21,12 +23,23 @@ jobs:
       - run: rustup default stable
       - run: rustup component add clippy rustfmt
       - run: cargo fetch --locked --target aarch64-apple-darwin --target x86_64-pc-windows-msvc
+      - name: Prepare Intel Mac tests and the Apple Silicon target
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo fetch --locked --target x86_64-apple-darwin
       - run: python tools/notices.py --check
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --features installed --all-targets -- -D warnings
       - run: python tools/build.py --test --offline
       - run: python tools/package.py --source
       - run: python tools/package.py --offline
+      - name: Check and build the Apple Silicon application and tests on Intel
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: |
+          cargo clippy --locked --offline --target aarch64-apple-darwin --features installed --all-targets -- -D warnings
+          cargo build --locked --offline --release --target aarch64-apple-darwin --features installed --bins --tests
+          lipo -verify_arch arm64 target/aarch64-apple-darwin/release/shunying
   advisory:
     runs-on: ubuntu-latest
     timeout-minutes: 30
