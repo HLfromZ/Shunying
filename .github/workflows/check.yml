@@ -39,7 +39,7 @@ jobs:
         run: |
           cargo clippy --locked --offline --target aarch64-apple-darwin --features installed --all-targets -- -D warnings
           cargo build --locked --offline --release --target aarch64-apple-darwin --features installed --bins --tests
-          lipo -verify_arch arm64 target/aarch64-apple-darwin/release/shunying
+          lipo target/aarch64-apple-darwin/release/shunying -verify_arch arm64
   advisory:
     runs-on: ubuntu-latest
     timeout-minutes: 30
