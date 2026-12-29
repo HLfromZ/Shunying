@@ -89,7 +89,7 @@ fn mix(frame: &mut [u8], pixels: &[u32], w: usize, h: usize, hdr: bool) {
             .par_chunks_exact_mut(w * 4)
             .zip(pixels.par_chunks_exact(w))
             .for_each(|(row, src)| {
-                for (p, &ink) in row.chunks_exact_mut(4).zip(src) {
+                for (p, &ink) in row.as_chunks_mut::<4>().0.iter_mut().zip(src) {
                     if ink == 0 {
                         continue;
                     }

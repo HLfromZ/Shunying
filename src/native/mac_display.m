@@ -28,9 +28,13 @@ static bool install(NSWindow *window, CGImageRef image, float opacity, bool hdr)
     photo.contentsGravity = kCAGravityResize;
     photo.opacity = opacity;
     if (hdr) {
+        // Older SDKs only declare wantsExtendedDynamicRangeContent.
+#if defined(__MAC_26_0) && __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_26_0
         if (@available(macOS 26.0, *)) {
             photo.preferredDynamicRange = CADynamicRangeHigh;
-        } else {
+        } else
+#endif
+        {
             photo.wantsExtendedDynamicRangeContent = YES;
         }
     }

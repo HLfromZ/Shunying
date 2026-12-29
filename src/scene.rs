@@ -158,7 +158,7 @@ impl Scene {
             .par_chunks_mut(w as usize)
             .zip(bytes.par_chunks_exact(pitch))
             .for_each(|(dst, src)| {
-                for (v, b) in dst.iter_mut().zip(src.chunks_exact(8)) {
+                for (v, b) in dst.iter_mut().zip(src.as_chunks::<8>().0) {
                     let rgb = [0, 2, 4]
                         .map(|k| values[u16::from_le_bytes([b[k], b[k + 1]]) as usize] * factor);
                     #[cfg(target_os = "macos")]

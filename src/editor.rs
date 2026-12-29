@@ -347,7 +347,7 @@ impl Mark {
             );
             let mut px = img.rgba();
             if self.kind == Tool::Pen {
-                for pixel in px.chunks_exact_mut(4) {
+                for pixel in px.as_chunks_mut::<4>().0 {
                     pixel[3] = 0
                 }
                 let radius = self.width * 0.5;

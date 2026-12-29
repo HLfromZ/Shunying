@@ -474,7 +474,7 @@ mod media_checks {
             for i in 0..fps {
                 let t = Duration::from_secs_f64(i as f64 / fps as f64);
                 if hdr {
-                    for (j, p) in data.chunks_exact_mut(2).enumerate() {
+                    for (j, p) in data.as_chunks_mut::<2>().0.iter_mut().enumerate() {
                         let v = if j >= n {
                             512u16
                         } else if (j % 320).abs_diff(i as usize * 8) < 15 {
@@ -482,15 +482,15 @@ mod media_checks {
                         } else {
                             210
                         };
-                        p.copy_from_slice(&(v << 6).to_le_bytes());
+                        *p = (v << 6).to_le_bytes();
                     }
                 } else {
-                    for (j, p) in data.chunks_exact_mut(4).enumerate() {
-                        p.copy_from_slice(if (j % 320).abs_diff(i as usize * 8) < 15 {
-                            &[250, 140, 60, 255]
+                    for (j, p) in data.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                        *p = if (j % 320).abs_diff(i as usize * 8) < 15 {
+                            [250, 140, 60, 255]
                         } else {
-                            &[20, 30, 40, 255]
-                        })
+                            [20, 30, 40, 255]
+                        };
                     }
                 }
                 e.video(&data, t).unwrap();
