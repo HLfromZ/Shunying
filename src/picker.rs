@@ -305,8 +305,12 @@ impl Picker {
         let width = left + f.measure(Font::ui(12.), &level) + 24.;
         let x = r.x.min((clip.w - width - 6.).max(0.)).max(5.);
         let y = if r.y > 35. { r.y - 32. } else { r.y + 6. };
-        f.rect(Rect::new(x, y, width, 27.), Color::hex(crate::shell::SIDE));
-        f.rect(Rect::new(x, y, 3., 27.), col);
+        f.rounded(
+            Rect::new(x, y, width, 27.),
+            5.,
+            Color::hex(crate::shell::SIDE),
+        );
+        f.rounded(Rect::new(x + 4., y + 7., 2., 13.), 1., col);
         f.rect(
             Rect::new(x + left, y + 6., 1., 15.),
             Color::hex(crate::chrome::EDGE),

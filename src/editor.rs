@@ -589,6 +589,7 @@ pub struct Editor {
     past: Vec<Vec<Mark>>,
     future: Vec<Vec<Mark>>,
     drag: Option<Gesture>,
+    guide: Option<(u32, u32)>,
     pub building: bool,
     pub pending_text: Option<P>,
     pub focus_text: bool,
@@ -623,6 +624,7 @@ impl Editor {
             past: vec![],
             future: vec![],
             drag: None,
+            guide: None,
             building: false,
             pending_text: None,
             focus_text: false,
@@ -645,6 +647,24 @@ impl Editor {
     pub fn dragging(&self) -> bool {
         self.drag.is_some() || self.building
     }
+    // The crosshair belongs to the display overlay, never to the image or undo stack.
+    pub fn align_to(&mut self, pointer: Option<P>) {
+        let selecting = self.area.is_none()
+            || matches!(
+                self.drag,
+                Some(Gesture::Select(_) | Gesture::Move(..) | Gesture::Resize(..))
+            );
+        let at = pointer.filter(|_| selecting && !self.live).map(|(x, y)| {
+            let snap =
+                |v: f32, limit: u32| ((v / self.zoom).round() as u32).min(limit.saturating_sub(1));
+            (snap(x, self.base.w), snap(y, self.base.h))
+        });
+        if self.guide != at {
+            self.guide = at;
+            self.touch();
+        }
+    }
+
     pub fn selected(&self) -> Option<usize> {
         let id = self.selected?;
         self.layer.marks.iter().position(|m| m.id == id)
@@ -1284,8 +1304,56 @@ impl Layer {
     }
 }
 impl Editor {
+    fn draw_guides(&self, f: &mut Frame<'_>) {
+        let Some((x, y)) = self.guide else {
+            return;
+        };
+        let step = (7. * self.pixel_scale).round().max(2.) as u32;
+        let dash = (4. * self.pixel_scale).round().max(1.) as u32;
+        let light = Color::hex(0xffffff).alpha(0.84);
+        let dark = Color::hex(0).alpha(0.75);
+        let px = self.zoom;
+        // A one-pixel stroke samples the frozen image for contrast on both SDR and HDR.
+        for horizontal in [true, false] {
+            let (origin, len) = if horizontal {
+                (x, self.base.w)
+            } else {
+                (y, self.base.h)
+            };
+            let first = (origin % step) as i32 - step as i32;
+            for start in (first..len as i32).step_by(step as usize) {
+                let from = start.max(0) as u32;
+                let end = (start + dash as i32).clamp(0, len as i32) as u32;
+                if end <= from {
+                    continue;
+                }
+                let mid = (from + end) / 2;
+                let (col, row) = if horizontal { (mid, y) } else { (x, mid) };
+                let color = match self
+                    .base
+                    .pixels
+                    .get(row as usize * self.base.w as usize + col as usize)
+                {
+                    Some([r, g, b]) if 0.213 * r + 0.715 * g + 0.072 * b > 0.25 => dark,
+                    None if start.div_euclid(step as i32) % 2 == 0 => dark,
+                    _ => light,
+                };
+                let along = from as f32 * px;
+                let size = (end - from) as f32 * px;
+                let rect = if horizontal {
+                    Rect::new(along, y as f32 * px, size, px)
+                } else {
+                    Rect::new(x as f32 * px, along, px, size)
+                };
+                f.rect(rect, color);
+            }
+        }
+    }
     pub fn preview(&self, f: &mut Frame<'_>, bounds: Rect) {
-        let Some(a) = self.area else { return };
+        let Some(a) = self.area else {
+            self.draw_guides(f);
+            return;
+        };
         let r = project(rect(a), self.zoom, self.offset);
         let black = Color::hex(0).alpha(0.44);
         for outside in [
@@ -1300,6 +1368,7 @@ impl Editor {
         }
         self.layer
             .draw(f, r, self.zoom, self.offset, Instant::now(), false);
+        self.draw_guides(f);
         self.handles(f, r);
         let ink = Color::hex(crate::chrome::ACTIVE);
         border(f, r, 1.5, ink, bounds);
@@ -1329,8 +1398,12 @@ impl Editor {
         let y = if r.y > 34. { r.y - 32. } else { r.y + 8. };
         let x = r.x.max(5.).min((bounds.w - 136.).max(5.));
         let width = f.measure(Font::mono(12.), &label) + 24.;
-        f.rect(Rect::new(x, y, width, 25.), Color::hex(crate::shell::SIDE));
-        f.rect(Rect::new(x, y, 3., 25.), ink);
+        f.rounded(
+            Rect::new(x, y, width, 25.),
+            5.,
+            Color::hex(crate::shell::SIDE),
+        );
+        f.rounded(Rect::new(x + 4., y + 7., 2., 11.), 1., ink);
         f.text(
             Font::mono(12.),
             (x + 12., y + 17.),
@@ -1482,6 +1555,21 @@ impl Editor {
             self.remove(id)
         }
     }
+    pub fn delete_selection_key(&mut self, ui: &mut cpui::Ui<'_>) -> bool {
+        if self.selected.is_none()
+            || self.pending_text.is_some()
+            || self.focus_text
+            || self.building
+        {
+            return false;
+        }
+        if ui.take_key(cpui::Key::Backspace) || ui.take_key(cpui::Key::Delete) {
+            self.delete();
+            return true;
+        }
+        false
+    }
+
     pub fn commands(&mut self, ui: &mut cpui::Ui<'_>, keys: &str) -> bool {
         use cpui::Key;
         let (modifier, shift) = crate::platform::mods();
@@ -1517,8 +1605,7 @@ impl Editor {
             }
             return true;
         }
-        if !self.tool.entry() && ui.take_key(Key::Delete) {
-            self.delete();
+        if self.delete_selection_key(ui) {
             return true;
         }
         if self.live && self.pending_text.is_none() {
@@ -1581,6 +1668,114 @@ mod checks {
         gesture(&mut ed, (20., 20.), (-11., -3.));
         assert_eq!(ed.area, Some(Area::all(375, 210)));
     }
+    #[test]
+    fn guides_are_pixel_aligned_and_only_mark_the_preview() {
+        for scale in [1., 1.25, 1.5, 2.] {
+            let mut ed = Editor::new(Arc::new(Scene::chart()), 1. / scale);
+            let at = (240. / scale, 120. / scale);
+            ed.align_to(Some(at));
+            let revision = ed.revision;
+            ed.align_to(Some(at));
+            assert_eq!(ed.revision, revision);
+            let mut renderer = Renderer::offscreen(1., 1., scale, Color::hex(0)).unwrap();
+            let pass = renderer
+                .draw_transparent(640. / scale, 320. / scale, |f| ed.preview(f, f.bounds()));
+            let px = |x: usize, y: usize| pass.pixels[y * 640 + x];
+            let left = (0..16).find(|&x| px(x, 120) != 0).unwrap();
+            let right = (624..640).find(|&x| px(x, 120) != 0).unwrap();
+            assert!(px(left, 120) & 0xff > 0);
+            assert_eq!(px(right, 120) & 0xff, 0);
+            assert!((0..16).any(|y| px(240, y) != 0));
+            assert!((304..320).any(|y| px(240, y) != 0));
+            assert!((0..640).any(|x| px(x, 120) == 0));
+            assert!(
+                pass.pixels
+                    .iter()
+                    .enumerate()
+                    .all(|(i, v)| *v == 0 || i % 640 == 240 || i / 640 == 120)
+            );
+            ed.align_to(Some((at.0 + 1., at.1)));
+            assert_ne!(ed.revision, revision);
+            ed.pointer(at, true, false);
+            ed.pointer((400. / scale, 260. / scale), false, false);
+            ed.align_to(Some((400. / scale, 260. / scale)));
+            assert_eq!(ed.guide, Some((400, 260)));
+            ed.pointer((400. / scale, 260. / scale), false, true);
+            ed.align_to(Some(at));
+            assert!(ed.guide.is_none());
+            ed.pointer(at, true, false);
+            ed.align_to(Some((210. / scale, 105. / scale)));
+            assert_eq!(ed.guide, Some((210, 105)));
+            let crop = ed.base.crop(ed.area.unwrap()).unwrap();
+            assert_eq!(ed.finish().unwrap().pixels, crop.pixels);
+        }
+    }
+
+    struct Keys(Editor);
+    impl cpui::App for Keys {
+        fn ui(&mut self, ui: &mut cpui::Ui<'_>) {
+            self.0.commands(ui, "1234567890");
+        }
+    }
+    fn press_key(ed: Editor, key: cpui::Key) -> Editor {
+        let mut app = Keys(ed);
+        let mut ctx = cpui::Context::new(crate::studio::theme());
+        let mut off = cpui::Offscreen::new(140., 48., 1.).unwrap();
+        ctx.frame(&mut off, &mut app);
+        ctx.input.push_key(key);
+        ctx.frame(&mut off, &mut app);
+        app.0
+    }
+
+    #[test]
+    fn backspace_removes_only_the_selected_mark_and_can_be_undone() {
+        for live in [false, true] {
+            let mut e = page();
+            e.live = live;
+            e.sticky = true;
+            e.choose(Tool::Box);
+            gesture(&mut e, (32., 44.), (175., 160.));
+            gesture(&mut e, (210., 46.), (340., 180.));
+            let other = e.layer.marks[1].id;
+            gesture(&mut e, (92., 44.), (92., 44.));
+            assert_eq!(e.selected(), Some(0));
+            e = press_key(e, cpui::Key::Backspace);
+            assert!(e.selected().is_none());
+            assert_eq!(e.layer.marks.len(), 1);
+            assert_eq!(e.layer.marks[0].id, other);
+            e = press_key(e, cpui::Key::Backspace);
+            assert_eq!(e.layer.marks.len(), 1);
+            e.undo(false);
+            assert_eq!(e.layer.marks.len(), 2);
+        }
+    }
+    #[test]
+    fn backspace_respects_text_editing_and_incomplete_paths() {
+        let mut e = page();
+        e.choose(Tool::Text);
+        gesture(&mut e, (40., 55.), (40., 55.));
+        e.style.text = "Hello".into();
+        e.commit_text();
+        e.last = None;
+        gesture(&mut e, (45., 60.), (45., 60.));
+        assert!(e.selected().is_some());
+        e.focus_text = true;
+        e = press_key(e, cpui::Key::Backspace);
+        assert_eq!(e.layer.marks.len(), 1);
+        e.focus_text = false;
+        e = press_key(e, cpui::Key::Backspace);
+        assert!(e.layer.marks.is_empty());
+        e.choose(Tool::Line);
+        e.style.line = PathMode::Polyline;
+        for p in [(10., 10.), (70., 75.), (169., 22.)] {
+            gesture(&mut e, p, p)
+        }
+        e = press_key(e, cpui::Key::Backspace);
+        assert!(e.building);
+        e.end_path(false);
+        assert_eq!(e.layer.marks[0].points.len(), 2);
+    }
+
     #[test]
     fn nested_outlines_and_history() {
         for kind in [Tool::Box, Tool::Oval] {

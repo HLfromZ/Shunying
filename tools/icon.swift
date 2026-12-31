@@ -13,10 +13,12 @@ for size in [16, 32, 128, 256, 512] {
         NSGraphicsContext.current=ctx
         let p=ctx.cgContext
         p.scaleBy(x:CGFloat(n)/128,y:CGFloat(n)/128)
-        p.setFillColor(CGColor(red:0.105,green:0.131,blue:0.165,alpha:1))
-        p.fill(CGRect(x:8,y:8,width:112,height:112))
+        p.setFillColor(CGColor(red:0.09,green:0.14,blue:0.18,alpha:1))
+        let tile = CGRect(x:8,y:8,width:112,height:112)
+        p.addPath(CGPath(roundedRect:tile,cornerWidth:17,cornerHeight:17,transform:nil))
+        p.fillPath()
         p.translateBy(x:64,y:64)
-        let light=CGColor(red:0.71,green:0.81,blue:0.90,alpha:1)
+        let light=CGColor(red:0.54,green:0.85,blue:0.80,alpha:1)
         p.setStrokeColor(light)
         p.setLineWidth(6)
         for i in [-1,1] {

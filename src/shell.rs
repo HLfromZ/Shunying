@@ -10,8 +10,8 @@ use cpui::{
 };
 
 pub const RAIL: u32 = 168;
-pub const SIDE: u32 = 0x171c22;
-pub const SUCCESS: u32 = 0x8ec1b0;
+pub const SIDE: u32 = 0x10151c;
+pub const SUCCESS: u32 = 0x7ad3b1;
 pub const DANGER: u32 = 0xf0a395;
 const PAD: u32 = 24;
 #[derive(Default)]
@@ -130,11 +130,13 @@ pub fn label(ui: &mut Ui<'_>, name: &str) {
     ui.text(t(name)).w(110).text_color(Color::hex(QUIET));
 }
 pub fn title(ui: &mut Ui<'_>, name: &str) {
-    ui.heading(t(name)).text_size(21);
+    ui.heading(t(name)).text_size(22);
 }
 pub fn group(ui: &mut Ui<'_>, text: &str) {
     ui.row().w_fill().items_center().gap(14).children(|ui| {
-        ui.heading(t(text)).text_size(15);
+        ui.heading(t(text))
+            .text_size(15)
+            .text_color(Color::hex(LETTER));
         rule(ui);
     });
 }
@@ -175,7 +177,12 @@ fn brand(ui: &mut Ui<'_>) {
         .pointer_events_none()
         .paint(|p| {
             let col = Color::hex(ACTIVE);
-            let (x, y) = (26., 31.);
+            let (x, y) = (25., 31.);
+            p.rounded(
+                Rect::new(x - 20., y - 20., 40., 40.),
+                9.,
+                Color::hex(CHOSEN),
+            );
             for dx in [-1., 1.] {
                 for dy in [-1., 1.] {
                     let tip = (x + 12. * dx, y + 12. * dy);
@@ -191,7 +198,7 @@ fn brand(ui: &mut Ui<'_>) {
                     col,
                 )
             }
-            face(p, "瞬影", (52., 30.), 62., 20., LETTER, true);
+            face(p, "瞬影", (55., 30.), 62., 20., LETTER, true);
             face(
                 p,
                 env!("CARGO_PKG_VERSION"),
@@ -214,8 +221,9 @@ fn link(ui: &mut Ui<'_>, icon: Icon, text: &str, selected: bool, enabled: bool) 
         let (w, h) = p.size();
         let hot = p.response().hovered() && enabled;
         if selected || hot {
-            p.rect(
+            p.rounded(
                 Rect::new(0., 0., w, h),
+                CORNER,
                 Color::hex(if p.response().pressed() {
                     HOVER
                 } else if selected {
@@ -226,7 +234,7 @@ fn link(ui: &mut Ui<'_>, icon: Icon, text: &str, selected: bool, enabled: bool) 
             );
         }
         if selected {
-            p.rect(Rect::new(0., 7., 3., h - 14.), Color::hex(ACTIVE))
+            p.rounded(Rect::new(0., 10., 3., h - 20.), 1.5, Color::hex(ACTIVE))
         }
         let col = if !enabled {
             0x73818e
@@ -316,43 +324,75 @@ fn task(ui: &mut Ui<'_>, item: Action, label: &str, hotkey: &str, icon: Icon, mo
         .paint(|p| {
             let (w, h) = p.size();
             let state = p.response();
-            let bg = match (
-                primary,
-                enabled && state.hovered(),
-                enabled && state.pressed(),
-            ) {
-                (true, _, true) => 0x8fafc1,
-                (true, true, _) => 0xc3dce9,
-                (true, _, _) => ACTIVE,
-                (false, _, true) => CHOSEN,
-                (false, true, _) => HOVER,
-                _ if stop => 0x51373a,
-                _ => FIELD,
+            let (top, bottom, tint) = if !enabled {
+                (0x1d242e, 0x1d242e, 0x758392)
+            } else if primary {
+                (0xa1e2d7, 0x7bc8be, INK)
+            } else if stop {
+                (0x4d343b, 0x39292f, DANGER)
+            } else {
+                let accent = match item {
+                    Action::Film => 0xf2b69d,
+                    Action::Paste => 0xa9c9f6,
+                    _ => 0xcab9f3,
+                };
+                (0x2a3441, 0x212935, accent)
             };
-            p.rect(Rect::new(0., 0., w, h), Color::hex(bg));
+            let bounds = Rect::new(0., 0., w, h);
+            let stops = [
+                cpui::ColorStop::new(Color::hex(top), 0.),
+                cpui::ColorStop::new(Color::hex(bottom), 1.),
+            ];
+            p.fill_gradient(
+                bounds,
+                PANEL_RADIUS,
+                cpui::GradientShape::Linear(150.),
+                &stops,
+            );
+            if enabled && (state.pressed() || state.hovered()) {
+                let wash = if state.pressed() {
+                    Color::hex(0).alpha(0.12)
+                } else {
+                    Color::hex(0xffffff).alpha(0.065)
+                };
+                p.rounded(bounds, PANEL_RADIUS, wash);
+            }
             let ink = if primary {
                 INK
             } else if enabled {
                 LETTER
             } else {
-                0x77848d
+                tint
             };
-            let tint = if primary || !enabled {
-                ink
-            } else if stop {
-                DANGER
-            } else {
-                ACTIVE
-            };
-            p.icon(icon, Rect::new(16., 17., 22., 22.), Color::hex(tint));
-            face(p, name, (47., 28.), w - 55., 16., ink, true);
+            let tint = Color::hex(tint);
+            p.rounded(
+                Rect::new(12., 12., 32., 32.),
+                7.,
+                tint.alpha(if primary { 0.09 } else { 0.12 }),
+            );
+            p.icon(icon, Rect::new(18., 18., 20., 20.), tint);
+            face(p, name, (54., 28.), w - 61., 16., ink, true);
+            let size = if cfg!(target_os = "macos") { 14. } else { 12. };
+            let width = (p.measure(Font::ui(size), &chord) + 16.)
+                .ceil()
+                .min(w - 24.);
+            let key_color = if primary { INK } else { 0xc4d0df };
+            p.rounded(
+                Rect::new(12., h - 34., width, 22.),
+                4.,
+                Color::hex(if primary { INK } else { 0x070d14 }).alpha(if primary {
+                    0.09
+                } else {
+                    0.36
+                }),
+            );
             face(
                 p,
                 &chord,
-                (16., 64.),
-                w - 28.,
-                if cfg!(target_os = "macos") { 15. } else { 12. },
-                if primary { 0x3d5563 } else { QUIET },
+                (20., h - 23.),
+                width - 16.,
+                size,
+                if enabled { key_color } else { ink },
                 false,
             );
         });
@@ -370,7 +410,8 @@ pub fn status(ui: &mut Ui<'_>, text: &str, state: State) {
             State::Idle => SUCCESS,
             _ => ACTIVE,
         };
-        p.rect(Rect::new(0., 12., 6., 6.), Color::hex(col));
+        p.rounded(Rect::new(0., 8., 14., 14.), 7., Color::hex(col).alpha(0.14));
+        p.rounded(Rect::new(4., 12., 6., 6.), 3., Color::hex(col));
         let font = Font::ui(12.5);
         let mut s = text.to_string();
         if p.measure(font, &s) > w - 23. {
@@ -385,13 +426,13 @@ pub fn status(ui: &mut Ui<'_>, text: &str, state: State) {
                 .collect();
             s = format!("{a}…{b}");
         }
-        face(p, &s, (16., 15.), w - 20., 12.5, QUIET, false);
+        face(p, &s, (21., 15.), w - 24., 12.5, QUIET, false);
     });
     if text.chars().count() > 30 {
         ui.tooltip(&response, text)
     }
 }
-// Keep a generous hit target around the narrow, square slider. The
+// Keep a generous hit target around the narrow slider. The
 // numerical value is exposed to accessibility and arrow keys change one unit.
 pub fn level(
     ui: &mut Ui<'_>,
@@ -432,8 +473,10 @@ pub fn slider(
             let (w, _) = p.size();
             let span = (w - 14.).max(1.);
             let x = (value.saturating_sub(min) as f32 / (limit - min) as f32 * span).round();
-            p.rect(Rect::new(7., 14., span, 3.), Color::hex(0x414c58));
-            p.rect(Rect::new(7., 14., x, 3.), accent);
+            p.rounded(Rect::new(7., 13., span, 4.), 2., Color::hex(BAR_EDGE));
+            if x > 0. {
+                p.rounded(Rect::new(7., 13., x, 4.), 2., accent);
+            }
             let ink = if p.response().pressed() || p.response().hovered() {
                 LETTER
             } else if enabled {
@@ -441,8 +484,8 @@ pub fn slider(
             } else {
                 QUIET
             };
-            p.rect(Rect::new(x + 2., 7., 10., 17.), Color::hex(ink));
-            p.rect(Rect::new(x + 6., 11., 2., 9.), Color::hex(INK));
+            p.rounded(Rect::new(x, 8., 14., 14.), 7., Color::hex(ink));
+            p.rounded(Rect::new(x + 4.5, 12.5, 5., 5.), 2.5, Color::hex(INK));
         });
     if !enabled {
         return value;
@@ -492,7 +535,7 @@ impl Panel {
         let mut result = None;
         let idle = state == State::Idle;
         let film = state == State::Recording;
-        ui.container(Style::column().p(PAD as f32).w_fill().h_fill().gap(12))
+        ui.container(Style::column().p(PAD as f32).w_fill().h_fill().gap(11))
             .children(|ui| {
                 ui.row()
                     .items_center()
@@ -521,14 +564,22 @@ impl Panel {
                                 result = Some(Choice::Run(Action::ClosePins))
                             }
                         } else {
-                            ui.text(if p.png { "PNG" } else { "JPEG" })
-                                .muted()
-                                .text_size(12);
-                            if p.hdr {
-                                ui.text("·  HDR")
-                                    .text_color(Color::hex(ACTIVE))
-                                    .text_size(12);
-                            }
+                            let format = if p.png { "PNG" } else { "JPEG" };
+                            ui.container(
+                                Style::row()
+                                    .items_center()
+                                    .gap(8)
+                                    .px(10)
+                                    .py(5)
+                                    .rounded(5)
+                                    .bg(Color::hex(FIELD)),
+                            )
+                            .children(|ui| {
+                                ui.text(format).text_color(Color::hex(QUIET)).text_size(12);
+                                if p.hdr {
+                                    ui.text("HDR").text_color(Color::hex(ACTIVE)).text_size(12);
+                                }
+                            });
                         }
                     });
                 ui.row().w_fill().gap(9).children(|ui| {
@@ -570,7 +621,18 @@ impl Panel {
                 gap(ui, 2);
                 group(ui, "录制选项");
                 let rec = &mut p.recording;
-                ui.column().w_fill().gap(10).disabled(!idle).children(|ui| {
+                ui.container(
+                    Style::column()
+                        .w_fill()
+                        .gap(10)
+                        .px(16)
+                        .py(14)
+                        .rounded(PANEL_RADIUS)
+                        .bg(Color::hex(0x1c232d))
+                        .border(1, Color::hex(0x2a3440)),
+                )
+                .disabled(!idle)
+                .children(|ui| {
                     ui.row()
                         .items_center()
                         .gap(6)

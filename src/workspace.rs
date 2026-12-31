@@ -303,9 +303,9 @@ impl Workspace {
         );
         for (b, r, label) in self.buttons() {
             if self.hover == Some(b) {
-                c.tile(r, chrome::HOVER)
+                c.button(r, chrome::HOVER)
             } else if b == Button::Fit && self.fitted {
-                c.tile(r, chrome::CHOSEN)
+                c.button(r, chrome::CHOSEN)
             }
             if matches!(b, Button::Smaller | Button::Larger) {
                 c.symbol(

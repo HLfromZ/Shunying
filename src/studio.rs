@@ -42,7 +42,7 @@ fn stage() -> Window {
 pub(crate) fn theme() -> cpui::Theme {
     let mut theme = cpui::Theme::dark()
         .with_accent(Color::hex(chrome::ACTIVE))
-        .with_radius(0.);
+        .with_radius(chrome::CORNER);
     theme.background = Color::hex(chrome::BG);
     theme.surface = Color::hex(chrome::FIELD);
     theme.foreground = Color::hex(chrome::LETTER);
@@ -50,15 +50,15 @@ pub(crate) fn theme() -> cpui::Theme {
     theme.muted = Color::hex(chrome::HOVER);
     theme.muted_foreground = Color::hex(chrome::QUIET);
     theme.border = Color::hex(chrome::EDGE);
-    theme.border_strong = Color::hex(0x576a79);
-    theme.secondary = Color::hex(0x303b46);
+    theme.border_strong = Color::hex(0x526474);
+    theme.secondary = Color::hex(0x2b3543);
     theme.secondary_foreground = Color::hex(chrome::LETTER);
-    theme.accent_hover = Color::hex(0xc1dbe8);
-    theme.accent_active = Color::hex(0x92b6cc);
-    theme.ring = Color::hex(0x97c9ed);
-    theme.radius_sm = 0.;
-    theme.radius = 0.;
-    theme.radius_lg = 0.;
+    theme.accent_hover = Color::hex(chrome::ACCENT_HOVER);
+    theme.accent_active = Color::hex(chrome::ACCENT_PRESSED);
+    theme.ring = Color::hex(chrome::ACTIVE);
+    theme.radius_sm = 4.;
+    theme.radius = chrome::CORNER;
+    theme.radius_lg = chrome::PANEL_RADIUS;
     theme.motion = 0.;
     theme.control_height = 34.;
     theme.control_height_sm = 28.;
@@ -1515,6 +1515,9 @@ fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &Settings) -> Option<Intent> 
             }
         }
     }
+    if !doc && !s.record {
+        ed.align_to(p);
+    }
     let _ = ui
         .custom_area(s.tag, Sizing::FILL, Sizing::FILL)
         .revision(ed.revision)
@@ -1691,6 +1694,7 @@ impl App for Studio {
                     active.editor.touch();
                     ui.focus_window();
                     other.editor.area = None;
+                    other.editor.align_to(None);
                     other.editor.touch();
                     ui.waker().wake();
                 } else {

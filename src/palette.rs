@@ -422,11 +422,24 @@ impl Palette {
         let Some(r) = self.bounds.filter(|_| long || ed.live || !ed.dragging()) else {
             return;
         };
-        c.tile(r, BG);
-        if !rec {
-            c.tile(Rect::new(r.x, r.y, r.w, 44.), crate::shell::SIDE);
+        if !ed.live {
+            c.f.shadow(r, PANEL_RADIUS, 9., 3., Color::hex(0).alpha(0.27), None);
         }
-        c.outline(r, 0x536271);
+        c.f.rounded(r, PANEL_RADIUS, Color::hex(0x1c232d));
+        if !rec {
+            c.f.rounded(
+                Rect::new(r.x, r.y, r.w, 44.),
+                [PANEL_RADIUS, PANEL_RADIUS, 0., 0.],
+                Color::hex(BG),
+            );
+        }
+        c.f.stroke_rounded(
+            r,
+            PANEL_RADIUS,
+            cpui_render::StrokeStyle::new(1.),
+            Color::hex(BAR_EDGE),
+            c.clip,
+        );
         let cell = |id| slot(id, r);
         let hovered = |i| self.hot == Some(i);
         if rec {
@@ -443,9 +456,9 @@ impl Palette {
             for (i, name) in [(26, "全屏 F"), (27, "开始录制"), (28, "取消")] {
                 let b = cell(i);
                 if i == 27 {
-                    c.tile(b, if hovered(i) { 0xc4deeb } else { ACTIVE })
+                    c.button(b, if hovered(i) { ACCENT_HOVER } else { ACTIVE })
                 } else if hovered(i) {
-                    c.tile(b, HOVER)
+                    c.button(b, HOVER)
                 }
                 if i == 28 {
                     c.center(b, name, 14., LETTER)
@@ -470,10 +483,16 @@ impl Palette {
             let b = cell(i);
             let sel = i <= 10 && ed.tool.index() == i as usize;
             if sel || hovered(i) {
-                c.tile(b, if sel { CHOSEN } else { HOVER })
-            }
-            if sel {
-                c.tile(Rect::new(b.x + 5., b.y + b.h - 2., b.w - 10., 2.), ACTIVE)
+                c.button(
+                    b,
+                    if sel {
+                        ACTIVE
+                    } else if i == 13 && !ed.live {
+                        0x563438
+                    } else {
+                        HOVER
+                    },
+                )
             }
             let standard = match i {
                 0 if ed.live => Some(Icon::Navigation),
@@ -490,7 +509,7 @@ impl Palette {
                     b.x + b.w / 2.,
                     b.y + 16.,
                     18.,
-                    if sel { ACTIVE } else { LETTER },
+                    if sel { INK } else { LETTER },
                 );
                 continue;
             }
@@ -500,7 +519,7 @@ impl Palette {
                 b.x + b.w / 2.,
                 b.y + b.h / 2.,
                 if sel {
-                    0xc6e3ff
+                    INK
                 } else if i > 10 {
                     QUIET
                 } else {
@@ -525,7 +544,17 @@ impl Palette {
             })
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| {
-                if ed.live && ed.tool == Tool::Crop {
+                if ed.selected().is_some() && !self.typing {
+                    format!(
+                        "{}  {}",
+                        crate::locale::t("删除"),
+                        if cfg!(target_os = "macos") {
+                            "⌫"
+                        } else {
+                            "Backspace"
+                        }
+                    )
+                } else if ed.live && ed.tool == Tool::Crop {
                     "鼠标指针".into()
                 } else {
                     label(ed.tool.index() as u8, &self.bindings)
@@ -563,12 +592,23 @@ impl Palette {
                 for i in 14..=18 {
                     let swatch = INKS[(i - 14) as usize];
                     let b = cell(i);
-                    c.tile(b, swatch);
-                    if self.colour(ed) == swatch {
-                        c.icon(Glyph::Tick, b.x + 10., b.y + 10., INK)
+                    let chosen = self.colour(ed) == swatch;
+                    if chosen || hovered(i) {
+                        c.f.stroke_rounded(
+                            Rect::new(b.x - 1., b.y - 1., 22., 22.),
+                            6.,
+                            cpui_render::StrokeStyle::new(1.25),
+                            Color::hex(if chosen { LETTER } else { QUIET }),
+                            c.clip,
+                        );
                     }
-                    if hovered(i) {
-                        c.outline(Rect::new(b.x - 1., b.y - 1., 22., 22.), LETTER)
+                    c.f.rounded(
+                        Rect::new(b.x + 1.5, b.y + 1.5, 17., 17.),
+                        4.,
+                        Color::hex(swatch),
+                    );
+                    if chosen {
+                        c.icon(Glyph::Tick, b.x + 10., b.y + 10., INK)
                     }
                 }
             } else {
@@ -627,12 +667,12 @@ impl Palette {
                 name
             };
             if ed.live && ((i == 21 && ed.tool == Tool::Crop) || (i == 22 && ed.sticky)) {
-                c.tile(b, CHOSEN)
+                c.button(b, CHOSEN)
             }
             if i == 25 {
-                c.tile(b, if hovered(i) { 0xd2e6f4 } else { ACTIVE })
+                c.button(b, if hovered(i) { ACCENT_HOVER } else { ACTIVE })
             } else if hovered(i) {
-                c.tile(b, HOVER)
+                c.button(b, HOVER)
             }
             let icon = if ed.live {
                 [
@@ -817,7 +857,7 @@ impl Palette {
                         self.assign(ed, rgb)
                     }
                     for &rgb in &[0x0b0e14, 0xc5abf8, 0xfe9e48] {
-                        ui.container(Style::row().bg(Color::hex(rgb)))
+                        ui.container(Style::row().bg(Color::hex(rgb)).rounded(4))
                             .children(|ui| {
                                 if clicked(&ui.button(" ").small().ghost().w(23).response()) {
                                     self.assign(ed, rgb)

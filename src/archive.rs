@@ -338,6 +338,7 @@ impl Library {
                             .h(80)
                             .items_center()
                             .bg_surface()
+                            .rounded_md()
                             .children(|ui| {
                                 ui.spacer();
                                 if let Some(img) = &entry.preview {

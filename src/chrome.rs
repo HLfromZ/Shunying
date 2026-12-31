@@ -1,17 +1,23 @@
-//! Flat control surfaces. All coordinates here are in logical points.
+//! Shared control surfaces. All coordinates here are in logical points
 use cpui::{Color, Rect};
 use cpui_render::{Font, Frame, Stroke, StrokeStyle};
 pub const W: f32 = 844.;
 pub const H: f32 = 562.;
-pub const BG: u32 = 0x1d2229;
-pub const FIELD: u32 = 0x272e37;
-pub const EDGE: u32 = 0x36414b;
-pub const HOVER: u32 = 0x35424e;
-pub const ACTIVE: u32 = 0xb0cede;
-pub const LETTER: u32 = 0xebeff3;
-pub const QUIET: u32 = 0xa6b2bf;
-pub const INK: u32 = 0x142530;
-pub const CHOSEN: u32 = 0x304454;
+pub const BG: u32 = 0x161b23;
+pub const FIELD: u32 = 0x242c37;
+pub const EDGE: u32 = 0x323e4b;
+pub const HOVER: u32 = 0x344352;
+pub const ACTIVE: u32 = 0x8adacc;
+pub const LETTER: u32 = 0xedf2f7;
+pub const QUIET: u32 = 0xa6b5c5;
+pub const INK: u32 = 0x102e30;
+pub const CHOSEN: u32 = 0x233e42;
+
+pub const CORNER: f32 = 6.;
+pub const PANEL_RADIUS: f32 = 9.;
+pub const ACCENT_HOVER: u32 = 0xa8e9dd;
+pub const ACCENT_PRESSED: u32 = 0x71bfb3;
+pub const BAR_EDGE: u32 = 0x43505f;
 
 pub struct Canvas<'p, 'a> {
     pub f: &'p mut Frame<'a>,
@@ -20,6 +26,9 @@ pub struct Canvas<'p, 'a> {
 impl Canvas<'_, '_> {
     pub fn tile(&mut self, r: Rect, c: u32) {
         self.f.rect(r, Color::hex(c))
+    }
+    pub fn button(&mut self, r: Rect, c: u32) {
+        self.f.rounded(r, CORNER, Color::hex(c));
     }
     pub fn outline(&mut self, r: Rect, c: u32) {
         self.f
@@ -108,10 +117,16 @@ impl Canvas<'_, '_> {
     pub fn checkbox(&mut self, x: f32, y: f32, label: &str, value: bool, hover: bool) {
         let r = Rect::new(x, y - 7., 14., 14.);
         if value {
-            self.tile(r, ACTIVE);
+            self.f.rounded(r, 3., Color::hex(ACTIVE));
             self.icon(Glyph::Tick, x + 7., y, INK)
         } else {
-            self.outline(r, if hover { ACTIVE } else { 0x687583 })
+            self.f.stroke_rounded(
+                r,
+                3.,
+                StrokeStyle::new(1.),
+                Color::hex(if hover { ACTIVE } else { 0x7f8d9f }),
+                self.clip,
+            )
         }
         self.text(
             x + 24.,
@@ -123,10 +138,23 @@ impl Canvas<'_, '_> {
     }
     pub fn track(&mut self, r: Rect, t: f32) {
         let y = r.y + r.h * 0.5;
-        self.tile(Rect::new(r.x, y - 1., r.w, 2.), EDGE);
         let fill = t.clamp(0., 1.) * r.w;
-        self.tile(Rect::new(r.x, y - 1., fill, 2.), ACTIVE);
-        self.tile(Rect::new(r.x + fill - 3., y - 7., 6., 14.), LETTER);
+        self.f
+            .rounded(Rect::new(r.x, y - 1.5, r.w, 3.), 1.5, Color::hex(BAR_EDGE));
+        if fill > 0. {
+            self.f
+                .rounded(Rect::new(r.x, y - 1.5, fill, 3.), 1.5, Color::hex(ACTIVE));
+        }
+        self.f.rounded(
+            Rect::new(r.x + fill - 6., y - 6., 12., 12.),
+            6.,
+            Color::hex(ACTIVE),
+        );
+        self.f.rounded(
+            Rect::new(r.x + fill - 2., y - 2., 4., 4.),
+            2.,
+            Color::hex(INK),
+        );
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq)]

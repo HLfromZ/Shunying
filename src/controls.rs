@@ -57,6 +57,7 @@ pub fn parse(spec: &str) -> Result<HotKey, String> {
 }
 pub fn symbol_pixels() -> Vec<u8> {
     let mut rgb = vec![0u8; 32 * 32 * 4];
+    let [_, r, g, b] = crate::chrome::ACTIVE.to_be_bytes();
     for i in 0..32 * 32 {
         let x = i % 32;
         let y = i / 32;
@@ -67,7 +68,7 @@ pub fn symbol_pixels() -> Vec<u8> {
             || cross(31 - y, 31 - x)
             || ((9..=22).contains(&y) && (28..=35).contains(&(x + y)))
         {
-            rgb[i * 4..i * 4 + 4].copy_from_slice(&[176, 206, 222, 255]);
+            rgb[i * 4..i * 4 + 4].copy_from_slice(&[r, g, b, 255]);
         }
     }
     rgb

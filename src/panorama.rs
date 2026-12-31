@@ -253,6 +253,7 @@ impl Control {
                     .w_fill()
                     .h(111)
                     .bg_surface()
+                    .rounded_md()
                     .items_center()
                     .children(|ui| {
                         ui.spacer();

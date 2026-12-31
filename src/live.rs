@@ -380,6 +380,9 @@ impl Ink {
             if let (Some(Intent::Cancel), _) = self.tools.input(&mut self.ed, ui, p, false, false) {
                 self.toggle()
             }
+            if !self.tools.typing {
+                self.ed.delete_selection_key(ui);
+            }
             if self.bar_height != Palette::height(&self.ed) {
                 self.bar_height = Palette::height(&self.ed);
                 ui.set_window_size(656., self.bar_height);
