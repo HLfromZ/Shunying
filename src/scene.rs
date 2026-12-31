@@ -241,9 +241,9 @@ impl Scene {
             .par_rchunks_exact_mut(stride)
             .zip(self.pixels.par_chunks_exact(self.w as usize))
             .for_each(|(row, src)| {
-                for (dst, &p) in row.chunks_exact_mut(4).zip(src) {
+                for (dst, &p) in row.as_chunks_mut::<4>().0.iter_mut().zip(src) {
                     let [r, g, b] = if p == GAP { [0; 3] } else { Self::base(p, hdr) };
-                    dst.copy_from_slice(&[b, g, r, 255]);
+                    *dst = [b, g, r, 255];
                 }
             });
         bytes
@@ -498,7 +498,7 @@ fn dib_matches_sdr_with_bottom_up_rows() {
         .rev()
         .zip(s.rgba().chunks_exact(s.w as usize * 4))
     {
-        for (b, p) in row.chunks_exact(4).zip(source.chunks_exact(4)) {
+        for (&b, p) in row.as_chunks::<4>().0.iter().zip(source.as_chunks::<4>().0) {
             assert_eq!(b, [p[2], p[1], p[0], 255]);
         }
     }
@@ -507,8 +507,8 @@ fn dib_matches_sdr_with_bottom_up_rows() {
 #[test]
 fn fp16_subregion_matches_full_decode_with_padding() {
     let mut raw = vec![0; 40 * 6];
-    for (i, b) in raw.chunks_exact_mut(2).enumerate() {
-        b.copy_from_slice(&f16::from_f32(i as f32 / 45.).to_bits().to_le_bytes());
+    for (i, b) in raw.as_chunks_mut::<2>().0.iter_mut().enumerate() {
+        *b = f16::from_f32(i as f32 / 45.).to_bits().to_le_bytes();
     }
     let area = Area {
         x: 1,

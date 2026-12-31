@@ -199,10 +199,10 @@ impl Surface {
         };
         match self {
             Self::Rgb(buffer) => {
-                for (i, px) in buffer.chunks_exact_mut(4).enumerate() {
+                for (i, px) in buffer.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                     if px[3] == 0 {
                         let v = crate::scene::srgb(tile(i));
-                        px.copy_from_slice(&[v, v, v, 255])
+                        *px = [v, v, v, 255]
                     }
                 }
             }
