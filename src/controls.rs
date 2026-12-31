@@ -34,6 +34,18 @@ pub struct Controls {
     pub events: Receiver<Action>,
     pub warnings: Vec<String>,
 }
+pub fn bindings(k: &Keys) -> [(&String, Action); 5] {
+    [
+        (&k.capture, Action::Shot),
+        (&k.record, Action::Film),
+        (&k.pin_clipboard, Action::Paste),
+        (&k.screen_ink, Action::ScreenInk),
+        (&k.record_ink, Action::RecordInk),
+    ]
+}
+pub fn allowed_tool_key(c: char) -> bool {
+    c.is_ascii_alphanumeric() && !"FLSGTOP".contains(c.to_ascii_uppercase())
+}
 pub fn parse(spec: &str) -> Result<HotKey, String> {
     let normalized = spec
         .split('+')
@@ -134,24 +146,17 @@ impl Controls {
     pub fn replace(&mut self, k: &Keys) -> Result<(), String> {
         let tools = k.tools.to_ascii_lowercase();
         if tools.len() != 10
-            || !tools.bytes().all(|v| v.is_ascii_alphanumeric())
+            || !tools.chars().all(allowed_tool_key)
             || tools
                 .bytes()
                 .collect::<std::collections::HashSet<_>>()
                 .len()
                 != 10
-            || tools.chars().any(|c| "flsgtop".contains(c))
         {
             return Err("工具键需为 10 个不重复的数字或字母，避开 F L S G T O P".into());
         }
         let mut next = Vec::<(HotKey, Action)>::new();
-        for (label, action) in [
-            (&k.capture, Action::Shot),
-            (&k.record, Action::Film),
-            (&k.pin_clipboard, Action::Paste),
-            (&k.screen_ink, Action::ScreenInk),
-            (&k.record_ink, Action::RecordInk),
-        ] {
+        for (label, action) in bindings(k) {
             if label.is_empty() {
                 continue;
             }
@@ -205,13 +210,7 @@ impl Controls {
         let manager = GlobalHotKeyManager::new().map_err(|e| e.to_string())?;
         let mut bindings = vec![];
         let mut warnings = Vec::new();
-        for (s, action) in [
-            (&keys.capture, Action::Shot),
-            (&keys.record, Action::Film),
-            (&keys.pin_clipboard, Action::Paste),
-            (&keys.screen_ink, Action::ScreenInk),
-            (&keys.record_ink, Action::RecordInk),
-        ] {
+        for (s, action) in self::bindings(keys) {
             if s.is_empty() {
                 continue;
             }

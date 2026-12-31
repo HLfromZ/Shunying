@@ -51,7 +51,7 @@ extern "C" fn take(ptr: *const c_void) -> bool {
         let start = Instant::now();
         p.rx = Some(rx);
         std::thread::spawn(move || {
-            let frame = freeze(screens, cursor, hdr, false, start);
+            let frame = freeze(screens, cursor, hdr, false, start, None);
             let _ = tx.send(frame);
         });
         true

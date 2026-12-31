@@ -411,7 +411,7 @@ impl Port {
             if stop.load(Ordering::Relaxed) {
                 break;
             }
-            let mut part = screen.freeze(false)?.crop(area)?;
+            let mut part = screen.freeze_area(false, area)?;
             if !hdr {
                 part.sdr()
             }

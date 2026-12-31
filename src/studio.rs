@@ -121,18 +121,35 @@ enum Reply {
     Cancel,
     Editor(Box<Session>),
     Pin(pin::Request),
-    Copy(Scene, Vec<u8>, Option<crate::archive::Pending>),
+    Copy(Vec<u8>, Option<(crate::archive::Pending, Arc<Scene>)>),
     Text(String),
     SaveAs(crate::browser::SaveAs),
     Done(String),
 }
 type Job = Result<Reply, String>;
+#[derive(Clone, Copy)]
+enum Work {
+    Task,
+    Early(Option<Intent>),
+    Recording,
+    Scroll,
+}
+impl Work {
+    fn for_intent(intent: Intent) -> Self {
+        match intent {
+            Intent::Record => Self::Recording,
+            Intent::Scroll => Self::Scroll,
+            _ => Self::Task,
+        }
+    }
+}
 struct Worker {
     stop: Arc<AtomicBool>,
-    mode: Option<Intent>,
+    mode: Work,
 }
 struct Studio {
-    dirty: bool,
+    persisted: Settings,
+    history: crate::archive::Writer,
     pending_save: Option<crate::browser::WriteImage>,
     panel: Panel,
     keys: Option<settings::Keys>,
@@ -153,8 +170,6 @@ struct Studio {
     editor: Option<Session>,
     others: Vec<Session>,
     panorama: Option<panorama::Control>,
-    early: bool,
-    queued: Option<Intent>,
     todo: Option<Intent>,
     action: Option<Action>,
     pins: Vec<Pin>,
@@ -277,112 +292,6 @@ impl Session {
         }
     }
 }
-fn freeze(screens: Vec<Screen>, cursor: bool, hdr: bool, record: bool, began: Instant) -> Job {
-    let mut images = std::thread::scope(|scope| {
-        let pending: Vec<_> = screens
-            .into_iter()
-            .enumerate()
-            .map(|(i, s)| {
-                scope.spawn(move || {
-                    let mut frame = s.freeze(cursor && i == 0)?;
-                    if !hdr && !record {
-                        frame.sdr()
-                    }
-                    let Reply::Editor(mut session) = ready(s, frame, record, false, began) else {
-                        unreachable!()
-                    };
-                    if i != 0 {
-                        session.tag = 20000 + i as u32
-                    }
-                    Ok::<_, String>(*session)
-                })
-            })
-            .collect();
-        pending
-            .into_iter()
-            .map(|v| {
-                v.join()
-                    .map_err(|_| "显示器采集异常".to_owned())
-                    .and_then(|s| s)
-            })
-            .collect::<Vec<_>>()
-    });
-    let mut active = images.remove(0)?;
-    for other in images {
-        match other {
-            Ok(s) => active.companions.push(s),
-            Err(e) => trace(format!("secondary: {e}")),
-        }
-    }
-    Ok(Reply::Editor(Box::new(active)))
-}
-fn ready(target: Screen, image: Scene, record: bool, stitched: bool, began: Instant) -> Reply {
-    let screen_image = if stitched && image.pixels.contains(&crate::scene::GAP) {
-        let mut view = image.clone();
-        for (i, pixel) in view.pixels.iter_mut().enumerate() {
-            if *pixel == crate::scene::GAP {
-                let w = view.w as usize;
-                *pixel = if ((i % w) / 16 + (i / w) / 16).is_multiple_of(2) {
-                    [0.18; 3]
-                } else {
-                    [0.09; 3]
-                };
-            }
-        }
-        Surface::prepare(&view)
-    } else {
-        Surface::prepare(&image)
-    };
-    Reply::Editor(Box::new(session(
-        target,
-        image,
-        record,
-        stitched,
-        began,
-        Some(screen_image),
-    )))
-}
-fn session(
-    target: Screen,
-    image: Scene,
-    record: bool,
-    stitched: bool,
-    began: Instant,
-    buffer: Option<Surface>,
-) -> Session {
-    let mut editor = Editor::new(Arc::new(image), 1. / target.scale);
-    let workspace = stitched.then(|| {
-        editor.all();
-        crate::workspace::Workspace::new(target, &mut editor)
-    });
-    if let Some(screen_image) = &buffer {
-        trace(format!(
-            "prepared {:.2}ms {}x{} hdr={}",
-            began.elapsed().as_secs_f64() * 1000.,
-            target.w,
-            target.h,
-            matches!(screen_image, Surface::Pq(..))
-        ));
-    }
-    Session {
-        tag: 1,
-        companions: Vec::new(),
-        palette: Default::default(),
-        editor,
-        screen: target,
-        scroll_source: None,
-        waiting: buffer.is_none(),
-        positioned: false,
-        screen_image: buffer,
-        picker: crate::picker::Picker::new(target, stitched),
-        reader: Default::default(),
-        readout: None,
-        record,
-        workspace,
-        began,
-        fallback: None,
-    }
-}
 impl Studio {
     fn new(
         dir: PathBuf,
@@ -392,7 +301,8 @@ impl Studio {
         receiver: Receiver<Job>,
     ) -> Self {
         Self {
-            dirty: false,
+            persisted: profile.clone(),
+            history: Default::default(),
             pending_save: None,
             panel: Panel::default(),
             keys: None,
@@ -413,8 +323,6 @@ impl Studio {
             editor: None,
             panorama: None,
             others: Vec::new(),
-            early: false,
-            queued: None,
             todo: None,
             action: None,
             pins: Vec::new(),
@@ -429,7 +337,7 @@ impl Studio {
     fn run(
         &mut self,
         app: &AppControl<'_>,
-        mode: Option<Intent>,
+        mode: Work,
         op: impl FnOnce(Arc<AtomicBool>) -> Job + Send + 'static,
     ) {
         let stop = Arc::new(AtomicBool::new(false));
@@ -437,7 +345,7 @@ impl Studio {
             stop: stop.clone(),
             mode,
         });
-        if mode.is_some() {
+        if matches!(mode, Work::Recording | Work::Scroll) {
             self.refresh_menu()
         }
         worker(self.sender.clone(), app.waker(), move || op(stop))
@@ -457,7 +365,7 @@ impl Studio {
             .as_mut()
             .or_else(|| self.desk.as_mut().filter(|i| !i.suspended))
     }
-    fn show(&self, app: &mut AppControl<'_>) {
+    fn show(app: &mut AppControl<'_>) {
         app.open_window(Window::MAIN, options());
         app.focus_window(Window::MAIN)
     }
@@ -465,7 +373,7 @@ impl Studio {
         trace(message.clone());
         self.status = message;
         if !self.quitting {
-            self.show(app)
+            Self::show(app)
         }
     }
     fn dispatch(&mut self, app: &mut AppControl<'_>, action: Action) {
@@ -477,15 +385,12 @@ impl Studio {
             && app.is_window_visible(Window::MAIN)
             && let Some(keys) = &mut self.keys
         {
-            let current = &self.profile.hotkeys;
-            let key = match action {
-                Action::Shot => &current.capture,
-                Action::Film => &current.record,
-                Action::Paste => &current.pin_clipboard,
-                Action::RecordInk => &current.record_ink,
-                _ => &current.screen_ink,
-            }
-            .clone();
+            let Some(key) = crate::controls::bindings(&self.profile.hotkeys)
+                .into_iter()
+                .find_map(|(key, a)| (a == action).then(|| key.clone()))
+            else {
+                return;
+            };
             if let Some(i) = self.listen.take()
                 && i < 5
             {
@@ -494,7 +399,7 @@ impl Studio {
             return;
         }
         if action == Action::CancelCapture {
-            if self.early || self.editor.is_some() {
+            if self.editor.is_some() {
                 self.todo = Some(Intent::Cancel);
                 return;
             }
@@ -563,20 +468,20 @@ impl Studio {
                     } else {
                         Tab::Keys
                     });
-                    self.show(app)
+                    Self::show(app)
                 }
                 return;
             }
             Action::History => {
                 if self.worker.is_none() && self.editor.is_none() {
                     self.navigate(Tab::Library);
-                    self.show(app)
+                    Self::show(app)
                 }
                 return;
             }
             Action::Panel => {
                 self.navigate(Tab::Desk);
-                self.show(app);
+                Self::show(app);
                 return;
             }
             Action::Pass => {
@@ -597,8 +502,7 @@ impl Studio {
         }
         if let Some(w) = &self.worker {
             match (w.mode, action) {
-                (Some(Intent::Record), Action::Film)
-                | (Some(Intent::Scroll), Action::End | Action::Shot) => {
+                (Work::Recording, Action::Film) | (Work::Scroll, Action::End | Action::Shot) => {
                     if let Some(mut ink) = self.recording.take() {
                         ink.pause();
                         live::close(app)
@@ -617,8 +521,9 @@ impl Studio {
             return;
         }
         if action == Action::Paste {
-            match desktop::paste() {
-                Ok(img) => self.run(app, None, move |_| {
+            match desktop::paste_bytes() {
+                Ok(bytes) => self.run(app, Work::Task, move |_| {
+                    let img = Scene::decode(&bytes)?;
                     let s = Surface::prepare(&img);
                     Ok(Reply::Pin(pin::Request::external(img, s)))
                 }),
@@ -629,67 +534,7 @@ impl Studio {
         if !matches!(action, Action::Shot | Action::Film) {
             return;
         }
-        let began = Instant::now();
-        let mut screens = desktop::monitors();
-        if !self.profile.all_displays {
-            screens.truncate(1)
-        }
-        if screens.is_empty() {
-            self.notice(app, "找不到显示器".into());
-            return;
-        };
-        if self.panel.needs_access {
-            self.notice(app, "请先点击下方的「授权屏幕录制」".into());
-            return;
-        }
-        let record = action == Action::Film;
-        if let Some(ink) = &mut self.desk {
-            ink.pause();
-            live::close(app)
-        }
-        let hdr = self.profile.hdr;
-        let cursor = !record && self.profile.capture_cursor;
-        let hide = app.is_window_visible(Window::MAIN);
-        if hide {
-            app.hide_window(Window::MAIN)
-        }
-        self.status = "正在获取画面…".into();
-        // Accept a drag immediately while ScreenCaptureKit resolves the
-        // original desktop. Never hide pins or replace the real cursor.
-        #[cfg(target_os = "macos")]
-        let early = {
-            let s = screens[0];
-            (!record
-                && !cursor
-                && (!hide || screens.len() == 1)
-                && self.pins.is_empty()
-                && self.desk.is_none()
-                && desktop::early(s.id))
-            .then_some(s)
-        };
-        #[cfg(target_os = "macos")]
-        let hide = hide && early.is_none();
-        self.run(app, None, move |_| {
-            if hide {
-                thread::sleep(Duration::from_millis(70))
-            }
-            freeze(screens, cursor, hdr, record, began)
-        });
-        #[cfg(target_os = "macos")]
-        if let Some(s) = early {
-            if let Some(c) = &mut self.controls {
-                c.capture_escape(true)
-            }
-            let empty = Scene {
-                w: s.w,
-                h: s.h,
-                pixels: Vec::new(),
-            };
-            let ed = session(s, empty, false, false, began, None);
-            ed.open(app);
-            self.editor = Some(ed);
-            self.early = true;
-        }
+        self.start_capture(app, action == Action::Film)
     }
     fn receive(&mut self, app: &mut AppControl<'_>, reply: Job) {
         if let Some(mut ink) = self.recording.take() {
@@ -702,7 +547,7 @@ impl Studio {
             }
             platform_hide_scroll(app)
         }
-        self.worker = None;
+        let finished = self.worker.take().map(|job| job.mode);
         if let Some(c) = &self.controls {
             let _ = c._tray.set_tooltip(Some(PANEL));
         }
@@ -711,14 +556,12 @@ impl Studio {
             app.quit();
             return;
         }
-        if self.early {
-            self.early = false;
+        if let Some(Work::Early(queued)) = finished {
             if let Some(c) = &mut self.controls {
                 c.capture_escape(false)
             }
             #[cfg(target_os = "macos")]
             desktop::early(0);
-            let queued = self.queued.take();
             if queued == Some(Intent::Cancel) {
                 self.status = "已取消".into();
                 return;
@@ -765,15 +608,16 @@ impl Studio {
                 self.refresh_menu();
                 self.status = "已贴图 · 拖动移动，右键打开操作菜单".into();
             }
-            Ok(Reply::Copy(img, bytes, history)) => {
-                if desktop::copy_image(&bytes, &img) {
-                    if let Some(entry) = history {
-                        entry.background(bytes)
-                    }
-                    self.status = "已复制".into()
-                } else {
-                    self.notice(app, "剪贴板正在使用".into())
+            Ok(Reply::Copy(bytes, history)) => {
+                #[cfg(target_os = "macos")]
+                if !desktop::copy_image(&bytes) {
+                    self.notice(app, "剪贴板正在使用".into());
+                    return;
                 }
+                if let Some((entry, img)) = history {
+                    self.history.copy(entry, img, bytes)
+                }
+                self.status = "已复制".into()
             }
             Ok(Reply::Text(text)) => {
                 self.page = Page::Text(Results::new(text));
@@ -781,130 +625,10 @@ impl Studio {
             }
             Ok(Reply::SaveAs(dialog)) => {
                 self.page = Page::Save(dialog);
-                self.show(app)
+                Self::show(app)
             }
             Ok(Reply::Done(text)) => self.notice(app, text),
         }
-    }
-    fn complete(&mut self, app: &mut AppControl<'_>, intent: Intent) {
-        if self.early {
-            self.queued = Some(intent);
-            if intent == Intent::Cancel {
-                self.editor = None;
-                app.close_window(stage());
-            }
-            return;
-        }
-        let Some(session) = self.editor.take() else {
-            return;
-        };
-        app.close_window(session.id());
-        for aux in self.others.drain(..) {
-            app.close_window(aux.id())
-        }
-        self.status = "准备就绪".into();
-        if let Some(text) = session.readout {
-            self.page = Page::Text(Results::new(text));
-            self.show(app);
-            return;
-        }
-        if intent == Intent::Cancel {
-            return;
-        }
-        let Some(area) = session.editor.area else {
-            return;
-        };
-        let screen = session.screen;
-        let mut mode = self.profile.recording;
-        if session.palette.single_window {
-            mode.window = session.picker.window(area);
-        }
-        let feed = if intent == Intent::Record {
-            let ink = Ink::new(screen, area, true);
-            let mut feed = ink.feed.clone();
-            feed.wake = Some(app.waker());
-            self.recording = Some(ink);
-            self.last_rate = usize::MAX;
-            feed
-        } else {
-            Default::default()
-        };
-        let dir = self.profile.output(&self.dir);
-        let mut opts = self.profile.clone();
-        if intent == Intent::Png {
-            opts.png = true;
-        }
-        let home = self.dir.clone();
-        let pan = if intent == Intent::Scroll {
-            if let Some(c) = &mut self.controls {
-                c.capture_escape(true)
-            }
-            let ctrl = panorama::Control::new(app, screen, area);
-            let port = ctrl.port.clone();
-            self.panorama = Some(ctrl);
-            Some(port)
-        } else {
-            None
-        };
-        let wake = app.waker();
-        self.status = match intent {
-            Intent::Record => "录制中 · 再按录制键停止",
-            Intent::Scroll => "正在拼接 · 再按截图键完成",
-            _ => "正在处理…",
-        }
-        .into();
-        self.run(app, Some(intent), move |stop| match intent {
-            Intent::Record => {
-                drop(session.editor);
-                thread::sleep(Duration::from_millis(110));
-                let dest = settings::file(&dir, mode.format.extension());
-                crate::media::run(screen, area, mode, dest, &stop, None, feed).map(Reply::Done)
-            }
-            Intent::Scroll => {
-                let base = session.editor.base.crop(area)?;
-                drop(session.editor);
-                let (img, task) = pan
-                    .unwrap()
-                    .collect(screen, area, base, &stop, wake, opts.hdr)?;
-                let op = match task {
-                    Intent::Save => Operation::Save,
-                    Intent::Copy => Operation::Copy,
-                    Intent::Pin => Operation::Pin,
-                    Intent::Cancel => return Ok(Reply::Cancel),
-                    _ => {
-                        let mut result = ready(screen, img, false, true, Instant::now());
-                        if let Reply::Editor(e) = &mut result {
-                            e.scroll_source = Some(area);
-                        }
-                        return Ok(result);
-                    }
-                };
-                output(&home, &opts, op, img, screen, true, Some(area))
-            }
-            _ => {
-                let img = session.editor.finish()?;
-                let op = match intent {
-                    Intent::Save | Intent::Png => Operation::Save,
-                    Intent::Copy => Operation::Copy,
-                    Intent::Pin => Operation::Pin,
-                    Intent::Ocr => Operation::Text,
-                    _ => unreachable!(),
-                };
-                output(
-                    &home,
-                    &opts,
-                    op,
-                    img,
-                    screen,
-                    true,
-                    if session.workspace.is_some() {
-                        session.scroll_source
-                    } else {
-                        Some(area)
-                    },
-                )
-            }
-        })
     }
     fn operate(&mut self, app: &mut AppControl<'_>, op: Operation, item: Item) {
         if op == Operation::Close {
@@ -922,199 +646,28 @@ impl Studio {
         if op == Operation::Edit || op == Operation::Pin {
             app.hide_window(Window::MAIN)
         }
-        self.run(app, None, move |_| {
+        self.run(app, Work::Task, move |_| {
             let img = match item {
                 Item::File(path) => {
-                    Scene::decode(&std::fs::read(path).map_err(|e| e.to_string())?)?
+                    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+                    if op == Operation::Save
+                        && let Some(original) = output::unchanged(&bytes, settings.png)?
+                    {
+                        return output::save(&dir, &settings, bytes, original, None);
+                    }
+                    Arc::new(Scene::decode(&bytes)?)
                 }
-                Item::Image(img) => Arc::try_unwrap(img).unwrap_or_else(|shared| (*shared).clone()),
+                Item::Image(img) => img,
             };
             output(&dir, &settings, op, img, s, false, None)
         })
     }
     fn mode(&self) -> State {
         match self.worker.as_ref().map(|j| j.mode) {
-            Some(Some(Intent::Record)) => State::Recording,
-            Some(Some(Intent::Scroll)) => State::Scroll,
+            Some(Work::Recording) => State::Recording,
+            Some(Work::Scroll) => State::Scroll,
             Some(_) => State::Busy,
             None => State::Idle,
-        }
-    }
-    fn shortcuts(&mut self, ui: &mut Ui<'_>) {
-        let keys = self.keys.as_mut().unwrap();
-        let mut close = false;
-        let mut save = false;
-        if let Some(i) = self.listen {
-            if ui.take_key(Key::Escape) || ui.input().pressed {
-                self.listen = None;
-            } else if i < 5 {
-                if let Some(key) = shell::read_chord(ui) {
-                    *shell::fields(keys)[i].1 = key;
-                    self.listen = None;
-                }
-            } else if let Some(c) = ui.input().text.chars().find(char::is_ascii_alphanumeric) {
-                let c = c.to_ascii_uppercase();
-                let n = i - 5;
-                if keys.tools.len() == 10 && keys.tools.is_ascii() && !"FLSGTOP".contains(c) {
-                    let mut values = keys.tools.as_bytes().to_vec();
-                    if let Some(old) = values
-                        .iter()
-                        .position(|v| v.eq_ignore_ascii_case(&(c as u8)))
-                    {
-                        values.swap(n, old)
-                    }
-                    values[n] = c as u8;
-                    keys.tools = String::from_utf8(values).unwrap();
-                    self.listen = None;
-                }
-            }
-        } else {
-            close = ui.take_key(Key::Escape);
-            save = shortcut(ui, 's');
-        }
-        ui.column().w_fill().h_fill().p(24).gap(10).children(|ui| {
-            ui.row().w_fill().items_center().children(|ui| {
-                shell::title(ui, "快捷键");
-                ui.spacer();
-                if ui
-                    .button(crate::locale::t("恢复默认快捷键"))
-                    .icon(cpui::IconName::RotateCcw)
-                    .small()
-                    .ghost()
-                    .clicked()
-                {
-                    *keys = settings::Keys::default();
-                    self.listen = None;
-                }
-            });
-            shell::group(ui, "全局操作");
-            for (i, (label, field)) in shell::fields(keys).into_iter().enumerate() {
-                ui.row().w_fill().items_center().gap(8).children(|ui| {
-                    ui.text(crate::locale::t(label)).w(146);
-                    let display = shell::hint(field);
-                    let b = ui
-                        .button(if self.listen == Some(i) {
-                            "请按下组合键…"
-                        } else {
-                            &display
-                        })
-                        .w_fill();
-                    if (if self.listen == Some(i) {
-                        b.primary()
-                    } else {
-                        b
-                    })
-                    .clicked()
-                    {
-                        self.listen = Some(i);
-                    }
-                    if ui
-                        .button("移除")
-                        .icon(cpui::IconName::Close)
-                        .icon_only()
-                        .ghost()
-                        .tooltip("清除这组快捷键")
-                        .clicked()
-                    {
-                        field.clear();
-                        self.listen = None
-                    }
-                });
-            }
-            shell::group(ui, "标注工具");
-            for row in 0..2 {
-                ui.row().w_fill().gap(6).children(|ui| {
-                    for j in 0..5 {
-                        let i = row * 5 + j;
-                        let tool = crate::locale::t(TOOLS[i + 1].1);
-                        let key = keys
-                            .tools
-                            .chars()
-                            .nth(i)
-                            .unwrap_or('–')
-                            .to_ascii_uppercase();
-                        let b = ui
-                            .button(format!(
-                                "{tool}   {}",
-                                if self.listen == Some(i + 5) {
-                                    '…'
-                                } else {
-                                    key
-                                }
-                            ))
-                            .w_fill()
-                            .small();
-                        if (if self.listen == Some(i + 5) {
-                            b.primary()
-                        } else {
-                            b
-                        })
-                        .clicked()
-                        {
-                            self.listen = Some(i + 5)
-                        }
-                    }
-                });
-            }
-            ui.text(if self.listen.is_some_and(|v| v >= 5) {
-                "按一个字母或数字。F、L、S、G、T、O、P 留给选区命令。"
-            } else if self.listen.is_some() {
-                "按下新组合键，Esc 取消。"
-            } else {
-                "点按键位即可重设。屏幕标注和录制标注可以共用组合键。"
-            })
-            .text_size(12)
-            .muted();
-            ui.spacer();
-            shell::rule(ui);
-            ui.row().w_fill().items_center().gap(10).children(|ui| {
-                ui.text(self.status.chars().take(28).collect::<String>())
-                    .text_size(12)
-                    .text_color(Color::hex(chrome::ACTIVE));
-                ui.spacer();
-                let cancel =
-                    |ui: &mut Ui<'_>| ui.button(crate::locale::t("取消")).ghost().clicked();
-                if cfg!(target_os = "macos") && cancel(ui) {
-                    close = true
-                }
-                if ui
-                    .button(crate::locale::t("保存并应用"))
-                    .tooltip(shell::command('S'))
-                    .primary()
-                    .clicked()
-                    || save
-                {
-                    let result = self
-                        .controls
-                        .as_mut()
-                        .ok_or("无法连接系统快捷键".to_string())
-                        .and_then(|c| c.replace(keys));
-                    match result {
-                        Ok(()) => {
-                            self.profile.hotkeys = keys.clone();
-                            if let Some(c) = &self.controls {
-                                c.refresh(keys, false, false, self.pins.len())
-                            }
-                            self.status = self
-                                .profile
-                                .save(&self.dir)
-                                .map(|()| "快捷键已更新".into())
-                                .unwrap_or_else(|e| e);
-                            close = true
-                        }
-                        Err(e) => self.status = e,
-                    }
-                }
-                if cfg!(windows) && cancel(ui) {
-                    close = true
-                }
-            });
-        });
-        if close {
-            self.keys = None;
-            self.listen = None;
-            ui.clear_focus();
-            ui.request_repaint()
         }
     }
     fn tab(&self) -> Tab {
@@ -1250,7 +803,7 @@ impl Studio {
             }
             Page::Prefs(p) => {
                 let before = self.profile.language.clone();
-                if p.ui(ui, &mut self.profile, &self.dir) {
+                if p.ui(ui, &mut self.profile) {
                     self.page = Page::Home;
                     ui.request_repaint()
                 }
@@ -1268,8 +821,6 @@ impl Studio {
             }
         }
         let mode = self.mode();
-        let old = self.profile.recording;
-        let old_pointer = self.profile.capture_cursor;
         let message = self
             .controls
             .as_ref()
@@ -1281,68 +832,32 @@ impl Studio {
         {
             self.choose(ui, choice)
         }
-        self.dirty |= old != self.profile.recording || old_pointer != self.profile.capture_cursor;
-        if self.dirty && !ui.input().down {
-            if let Err(e) = self.profile.save(&self.dir) {
-                self.status = e
-            }
-            self.dirty = false;
+    }
+    fn persist(&mut self) {
+        if self.persisted == self.profile {
+            return;
         }
+        if let Err(error) = self.profile.save(&self.dir) {
+            let message = format!("设置未保存 · {error}");
+            if let Page::Prefs(p) = &mut self.page {
+                p.changed = message.clone();
+            }
+            self.status = message;
+        }
+        self.persisted.clone_from(&self.profile);
     }
 }
 enum Item {
     File(PathBuf),
     Image(Arc<Scene>),
 }
-fn output(
-    home: &std::path::Path,
-    p: &Settings,
-    op: Operation,
-    img: Scene,
-    s: Screen,
-    remember: bool,
-    anchor: Option<Area>,
-) -> Job {
-    if op == Operation::Edit {
-        return Ok(ready(s, img, false, true, Instant::now()));
-    }
-    if op == Operation::Text {
-        return crate::recognition::read(&img, &p.ocr)
-            .map(|t| Reply::Text(crate::recognition::plain(&t)));
-    }
-    let bytes = if op != Operation::Pin || (remember && p.history) {
-        if p.png {
-            img.png()?
-        } else {
-            img.encode(p.quality)?
-        }
-    } else {
-        vec![]
-    };
-    let history = crate::archive::Pending::prepare(home, &img, p, remember);
-    match op {
-        Operation::Pin => {
-            let surface = Surface::prepare(&img);
-            Ok(Reply::Pin(pin::Request {
-                data: Arc::new(img),
-                surface,
-                origin: anchor.map(|a| (s, a)),
-                history: history.map(|entry| (entry, bytes)),
-            }))
-        }
-        Operation::Save => {
-            let target = crate::browser::SaveAs::new(p.output(home), p.png, bytes, img.w, img.h)
-                .with_history(history);
-            if p.ask_name {
-                Ok(Reply::SaveAs(target))
-            } else {
-                target.destination()?.write().map(Reply::Done)
-            }
-        }
-        Operation::Copy => Ok(Reply::Copy(img, bytes, history)),
-        _ => unreachable!(),
-    }
-}
+mod capture;
+mod output;
+mod shortcuts;
+#[cfg(target_os = "macos")]
+use capture::freeze;
+use capture::{canvas, ready};
+use output::output;
 pub(crate) fn open_dir(p: &std::path::Path) {
     let _ = std::process::Command::new(if cfg!(windows) {
         "explorer.exe"
@@ -1358,172 +873,6 @@ pub(crate) fn shortcut(ui: &Ui<'_>, letter: char) -> bool {
         (k.mods.ctrl || k.mods.cmd)
             && matches!(k.key,cpui::KeyCode::Char(c) if c.eq_ignore_ascii_case(&letter))
     })
-}
-fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &Settings) -> Option<Intent> {
-    let tool_keys = &prefs.hotkeys.tools;
-    s.attach(ui);
-    if s.palette.bindings != *tool_keys {
-        s.palette.bindings.clone_from(tool_keys)
-    }
-    let doc = s.workspace.is_some();
-    let ed = &mut s.editor;
-    let reported = ui.pointer();
-    let p = if doc {
-        crate::platform::local(STAGE, reported)
-    } else if ed.area.is_none() && !ed.dragging() {
-        // Hover uses current screen coordinates, including the first frame
-        // before any move. A press belongs to its original event position.
-        if ui.input().pressed {
-            reported.or_else(|| desktop::cursor(s.screen))
-        } else {
-            desktop::cursor(s.screen)
-        }
-    } else {
-        #[cfg(windows)]
-        let reported = reported.or_else(|| desktop::cursor(s.screen));
-        reported
-    };
-    if !s.record
-        && !s.waiting
-        && !ed.dragging()
-        && let Some(a) = ed.area
-        && (s.reader.active || prefs.silent_ocr)
-    {
-        let active = s.reader.active;
-        let text = s
-            .reader
-            .update(ui, &ed.base, a, (ed.zoom, ed.offset), &prefs.ocr, p);
-        if let Some(lines) = text {
-            s.readout = Some(lines);
-            return Some(Intent::Ocr);
-        }
-        if active || s.reader.active {
-            ed.touch();
-            ui.custom_area(s.tag, Sizing::FILL, Sizing::FILL);
-            return None;
-        }
-    }
-    let abort = ui.input().keys.contains(&Key::Escape);
-    let typing = s.palette.typing && !ui.input().pressed && !ui.input().released && !abort;
-    let consumed = typing || ed.commands(ui, tool_keys);
-    if !consumed && (abort || ui.input().secondary) {
-        return Some(Intent::Cancel);
-    }
-    let (press, release) = (ui.input().pressed, ui.input().released);
-
-    if std::env::var_os("SHUNYING_INPUT_TRACE").is_some() && (press || release) {
-        trace(format!(
-            "input press={} up={} pos={:?} text={} combos={} crop={:?} tool={:?}",
-            press,
-            release,
-            p,
-            ui.input().text.len(),
-            ui.input().shortcuts.len(),
-            ed.area,
-            ed.tool
-        ));
-    }
-    if !consumed && !ed.building && ed.pending_text.is_none() {
-        let keys = ui.input().text.to_ascii_lowercase();
-        if keys.contains('f') {
-            ed.all()
-        }
-        if !s.record {
-            if let Some(n) = keys
-                .chars()
-                .find_map(|c| tool_keys.chars().position(|k| k.eq_ignore_ascii_case(&c)))
-            {
-                ed.choose(TOOLS[(n + 1).min(10)].0);
-                ed.touch()
-            }
-            if ui.take_key(Key::Undo) || shortcut(ui, 'z') {
-                ed.undo(false)
-            }
-            if ui.take_key(Key::Redo) {
-                ed.undo(true)
-            }
-            if ed.area.is_some() {
-                if keys.contains('l') && !doc {
-                    return Some(Intent::Scroll);
-                }
-                if keys.contains('g') {
-                    return Some(Intent::Png);
-                }
-                if shortcut(ui, 's') || keys.contains('s') {
-                    return Some(Intent::Save);
-                }
-                if keys.contains('t') || keys.contains('p') {
-                    return Some(Intent::Pin);
-                }
-                if keys.contains('o') {
-                    return Some(Intent::Ocr);
-                }
-                if ui.take_key(Key::Copy) {
-                    return Some(Intent::Copy);
-                }
-            }
-        }
-        if ui.take_key(Key::Enter) && ed.area.is_some() {
-            return Some(if s.record {
-                Intent::Record
-            } else {
-                Intent::Copy
-            });
-        }
-    }
-    if ed.area.is_none() && !doc && s.picker.update(ui, p) {
-        ed.touch()
-    }
-    if s.record && cfg!(target_os = "macos") {
-        s.palette.allow_window = ed.area.is_some_and(|a| s.picker.window(a).is_some());
-        if !s.palette.allow_window {
-            s.palette.single_window = false
-        }
-    }
-    let (result, on_bar) = s.palette.input(ed, ui, p, s.record, doc);
-    let blocked = if let Some(ws) = &mut s.workspace {
-        let footer = if s.palette.anchor.is_none() {
-            crate::palette::Palette::height(ed)
-        } else {
-            0.
-        };
-        ws.layout(ed, ui.window_size(), footer);
-        let handled = ws.input(ed, ui, p, on_bar);
-        if s.fallback.is_none() {
-            ws.sync(ed, STAGE, ui.window_size())
-        }
-        handled
-    } else {
-        on_bar
-    };
-    if !blocked {
-        ui.set_cursor(cpui::CursorIcon::Crosshair);
-        if let Some(p) = p
-            && !consumed
-            && (press || ed.building || (ed.dragging() && (release || ui.input().down)))
-        {
-            ed.pointer(p, press, release);
-            if release {
-                if doc && ed.area.is_none() {
-                    ed.all()
-                }
-                if let Some(choice) = s.picker.released(p) {
-                    ed.area = Some(choice);
-                    ed.touch()
-                }
-                ui.request_repaint_after(Duration::ZERO)
-            }
-        }
-    }
-    if !doc && !s.record {
-        ed.align_to(p);
-    }
-    let _ = ui
-        .custom_area(s.tag, Sizing::FILL, Sizing::FILL)
-        .revision(ed.revision)
-        .focusable()
-        .response();
-    result
 }
 impl App for Studio {
     fn update(&mut self, app: &mut AppControl<'_>) {
@@ -1565,10 +914,10 @@ impl App for Studio {
                 }
             }
             if !self.hidden {
-                self.show(app)
+                Self::show(app)
             }
         } else if app.reopened() && self.editor.is_none() && self.worker.is_none() {
-            self.show(app)
+            Self::show(app)
         }
         #[cfg(target_os = "macos")]
         if self.editor.is_some()
@@ -1609,7 +958,7 @@ impl App for Studio {
             self.dispatch(app, command)
         }
         if let Some(dest) = self.pending_save.take() {
-            self.run(app, None, move |_| dest.write().map(Reply::Done))
+            self.run(app, Work::Task, move |_| dest.write().map(Reply::Done))
         }
         if let Some((op, item)) = self.task.take() {
             self.operate(app, op, item)
@@ -1675,7 +1024,10 @@ impl App for Studio {
             return;
         }
         if id == Window::MAIN {
-            self.home(ui)
+            self.home(ui);
+            if !ui.input().down {
+                self.persist();
+            }
         } else if self.editor.as_ref().is_some_and(|s| s.id() == id)
             || self.others.iter().any(|s| s.id() == id)
         {
@@ -1726,7 +1078,7 @@ impl App for Studio {
                 ui.close_window()
             }
         } else if let Some((idx, p)) = self.pins.iter_mut().enumerate().find(|(_, p)| p.id == id)
-            && let Some(op) = p.ui(ui, idx as u32 + 2, &mut self.menu_pin)
+            && let Some(op) = p.ui(ui, idx as u32 + 2, &mut self.menu_pin, &mut self.history)
         {
             self.task = Some((op, Item::Image(p.data.clone())));
             ui.waker().wake()
@@ -1941,9 +1293,9 @@ mod screens_test {
             p.other = true
         }
         render(&mut studio, "ocrSettings");
-        studio.profile.ocr.external = true;
+        studio.profile.ocr.mode = crate::recognition::OcrMode::External;
         render(&mut studio, "external");
-        studio.profile.ocr.external = false;
+        studio.profile.ocr.mode = crate::recognition::OcrMode::System;
         studio.page = Page::Save(crate::browser::SaveAs::new(
             "Shunying".into(),
             false,

@@ -47,6 +47,7 @@ pub(crate) struct Pending {
     preview: image::RgbaImage,
     extension: &'static str,
     days: u16,
+    quality: u8,
 }
 impl Pending {
     pub fn prepare(dir: &Path, img: &Scene, settings: &Settings, remember: bool) -> Option<Self> {
@@ -55,6 +56,7 @@ impl Pending {
             preview: thumb(img, 120, 76),
             extension: if settings.png { "png" } else { "jpg" },
             days: settings.history_days,
+            quality: settings.quality,
         })
     }
     pub fn commit(self, bytes: &[u8]) -> Result<(), String> {
@@ -71,12 +73,67 @@ impl Pending {
         expire(&self.directory, self.days);
         Ok(())
     }
-    pub fn background(self, bytes: Vec<u8>) {
-        std::thread::spawn(move || {
-            if let Err(e) = self.commit(&bytes) {
-                crate::studio::trace(format!("history write failed {e}"))
-            }
+    fn store_image(self, image: &Scene) -> Result<(), String> {
+        let bytes = if self.extension == "png" {
+            image.png()?
+        } else {
+            image.encode(self.quality)?
+        };
+        self.commit(&bytes)
+    }
+}
+
+// One encoder, at most two waiting captures. Draining on exit prevents
+// successful copies and pins from losing their history when quitting.
+enum Source {
+    Image(std::sync::Arc<Scene>),
+    Png(Vec<u8>),
+}
+type EntryJob = (Pending, Source);
+#[derive(Default)]
+pub struct Writer {
+    send: Option<std::sync::mpsc::SyncSender<EntryJob>>,
+    handle: Option<std::thread::JoinHandle<()>>,
+}
+impl Writer {
+    fn push(&mut self, entry: Pending, source: Source) {
+        let sender = self.send.get_or_insert_with(|| {
+            let (tx, rx) = std::sync::mpsc::sync_channel::<EntryJob>(2);
+            self.handle = Some(std::thread::spawn(move || {
+                for (entry, source) in rx {
+                    let result = match source {
+                        Source::Image(img) => entry.store_image(&img),
+                        Source::Png(bytes) => entry.commit(&bytes),
+                    };
+                    if let Err(e) = result {
+                        crate::studio::trace(format!("history write failed {e}"))
+                    }
+                }
+            }));
+            tx
         });
+        if sender.send((entry, source)).is_err() {
+            crate::studio::trace("history thread stopped".into());
+        }
+    }
+    pub fn pin(&mut self, entry: Pending, scene: std::sync::Arc<Scene>) {
+        self.push(entry, Source::Image(scene))
+    }
+    pub fn copy(&mut self, entry: Pending, scene: std::sync::Arc<Scene>, png: Vec<u8>) {
+        let source = if entry.extension == "png" {
+            Source::Png(png)
+        } else {
+            Source::Image(scene)
+        };
+        self.push(entry, source)
+    }
+}
+impl Drop for Writer {
+    fn drop(&mut self) {
+        self.send.take();
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
     }
 }
 
@@ -543,4 +600,44 @@ fn expiry_only_removes_managed_pairs_after_opt_in() {
         assert!(p.exists());
     }
     fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn queued_pin_and_copy_history_drain_on_exit() {
+    let dir = crate::settings::file(&std::env::temp_dir(), "queue-test");
+    let image = std::sync::Arc::new(Scene::chart());
+    let settings = Settings {
+        history: true,
+        png: false,
+        quality: 100,
+        ..Default::default()
+    };
+    let ticket = || Pending::prepare(&dir, &image, &settings, true).unwrap();
+    let mut queue = Writer::default();
+    queue.pin(ticket(), image.clone());
+    queue.copy(ticket(), image.clone(), image.clipboard_png().unwrap());
+    let png_settings = Settings {
+        png: true,
+        ..settings.clone()
+    };
+    let png = image.clipboard_png().unwrap();
+    queue.copy(
+        Pending::prepare(&dir, &image, &png_settings, true).unwrap(),
+        image,
+        png.clone(),
+    );
+    drop(queue);
+    let files = Library::open(&dir).entries;
+    assert_eq!(files.len(), 3);
+    for entry in &files {
+        let bytes = std::fs::read(&entry.file).unwrap();
+        if entry.file.extension().unwrap() == "png" {
+            assert_eq!(bytes, png);
+        } else {
+            assert!(bytes.starts_with(&[255, 216]));
+        }
+        assert!(Scene::decode(&bytes).unwrap().headroom() > 2.95);
+        assert!(entry.file.with_extension("thumb").is_file());
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }

@@ -1,7 +1,8 @@
+use crate::recognition::OcrMode;
 use crate::{chrome, desktop, platform, settings::Settings, shell};
 use cpui::{Color, IconName as Icon};
 use cpui::{Key, Ui};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 pub enum Page {
     Home,
     Save(SaveAs),
@@ -13,8 +14,10 @@ pub struct Preferences {
     updates: crate::updates::Updates,
     pub other: bool,
     folder: String,
+    executable: String,
+    weights: String,
     start: bool,
-    changed: String,
+    pub changed: String,
     download: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
 }
 impl Preferences {
@@ -23,24 +26,15 @@ impl Preferences {
             updates: Default::default(),
             other: false,
             download: None,
+            executable: p.ocr.executable.clone(),
+            weights: p.ocr.weights.clone(),
             folder: p.directory.to_string_lossy().into(),
             start: platform::login(None).unwrap_or(false),
             changed: String::new(),
         }
     }
-    pub fn ui(&mut self, ui: &mut Ui<'_>, s: &mut Settings, base: &Path) -> bool {
+    pub fn ui(&mut self, ui: &mut Ui<'_>, s: &mut Settings) -> bool {
         let close = ui.take_key(Key::Escape);
-        let old = (
-            s.capture_cursor,
-            s.all_displays,
-            s.png,
-            s.hdr,
-            s.quality,
-            s.history,
-            s.history_days,
-            s.silent_ocr,
-            s.ask_name,
-        );
         if let Some(rx) = &self.download
             && let Ok(status) = rx.try_recv()
         {
@@ -128,10 +122,7 @@ impl Preferences {
                         let path = PathBuf::from(self.folder.trim());
                         if path.as_os_str().is_empty() || path.is_absolute() && path.is_dir() {
                             s.directory = path;
-                            self.changed = s
-                                .save(base)
-                                .map(|_| "已更新保存位置".into())
-                                .unwrap_or_else(|v| v);
+                            self.changed = "已更新保存位置".into();
                         } else {
                             self.changed = "请选择已有文件夹".into()
                         }
@@ -180,52 +171,40 @@ impl Preferences {
                     .h(36)
                     .children(|ui| {
                         shell::label(ui, "识别引擎");
-                        for (v, txt) in ["自动", "系统", "PP-OCR", "FrankenOCR"].iter().enumerate()
-                        {
-                            let select = if s.ocr.external {
-                                3
-                            } else if s.ocr.automatic {
-                                0
-                            } else if s.ocr.local {
-                                2
-                            } else {
-                                1
-                            };
-                            if shell::segment(ui, txt, select == v) {
-                                s.ocr.external = v == 3;
-                                s.ocr.automatic = v == 0;
-                                s.ocr.local = v == 2;
-                                if let Err(e) = s.save(base) {
-                                    self.changed = e;
-                                }
+                        for (mode, txt) in [
+                            (OcrMode::Automatic, "自动"),
+                            (OcrMode::System, "系统"),
+                            (OcrMode::Local, "PP-OCR"),
+                            (OcrMode::External, "FrankenOCR"),
+                        ] {
+                            if shell::segment(ui, txt, s.ocr.mode == mode) {
+                                s.ocr.mode = mode;
                             }
                         }
                     });
-                if s.ocr.external {
+                if s.ocr.mode == OcrMode::External {
                     ui.text(crate::locale::t(
                         "只选择可信的本地程序。识别时会把选区图片传给它。",
                     ))
                     .muted()
                     .text_size(12);
-                    ui.text_input(&mut s.ocr.executable)
+                    ui.text_input(&mut self.executable)
                         .placeholder("focr 程序完整路径")
                         .w_fill();
-                    ui.text_input(&mut s.ocr.weights)
+                    ui.text_input(&mut self.weights)
                         .placeholder("可选的 .focrq 模型完整路径")
                         .w_fill();
                     if ui.button(crate::locale::t("应用")).small().clicked() {
-                        self.changed = s
-                            .save(base)
-                            .map(|_| "已保存识别设置".into())
-                            .unwrap_or_else(|e| e);
+                        s.ocr.executable.clone_from(&self.executable);
+                        s.ocr.weights.clone_from(&self.weights);
+                        self.changed = "已应用识别设置".into();
                     }
-                } else if s.ocr.local || s.ocr.automatic {
+                } else if matches!(s.ocr.mode, OcrMode::Local | OcrMode::Automatic) {
                     ui.row().gap(10).items_center().children(|ui| {
                         if ui.button(crate::locale::t("模型目录")).small().clicked()
                             && let Some(path) = platform::folder()
                         {
                             s.ocr.directory = path;
-                            let _ = s.save(base);
                         }
                         if s.ocr.installed() {
                             ui.text(crate::locale::t("已就绪")).text_size(12);
@@ -246,7 +225,7 @@ impl Preferences {
                             });
                         }
                     });
-                    if s.ocr.automatic {
+                    if s.ocr.mode == OcrMode::Automatic {
                         ui.text(crate::locale::t(
                             "优先使用系统，识别失败后尝试已下载的 PP-OCR。",
                         ))
@@ -267,9 +246,6 @@ impl Preferences {
                     if ui.combobox(&mut code, &options).w(210).changed() {
                         crate::locale::select(code);
                         s.language = code.to_owned();
-                        if let Err(e) = s.save(base) {
-                            self.changed = e
-                        }
                         ui.request_repaint();
                     }
                 });
@@ -283,22 +259,6 @@ impl Preferences {
             }
             self.updates.ui(ui);
         });
-        if old
-            != (
-                s.capture_cursor,
-                s.all_displays,
-                s.png,
-                s.hdr,
-                s.quality,
-                s.history,
-                s.history_days,
-                s.silent_ocr,
-                s.ask_name,
-            )
-            && let Err(e) = s.save(base)
-        {
-            self.changed = e
-        }
         close
     }
 }

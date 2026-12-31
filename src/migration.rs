@@ -3,7 +3,7 @@
 use crate::{
     archive,
     controls::parse,
-    recognition::OcrConfig,
+    recognition::{OcrConfig, OcrMode},
     scene::Scene,
     settings::{Keys, RecordingConfig, Settings},
 };
@@ -105,8 +105,11 @@ fn translate(old: Preferences) -> Result<Settings, String> {
         recording: old.recording,
         silent_ocr: old.ocr.silent_ocr,
         ocr: OcrConfig {
-            automatic: old.ocr.backend == "auto",
-            local: old.ocr.backend == "pure_onnx_ocr",
+            mode: match old.ocr.backend.as_str() {
+                "auto" => OcrMode::Automatic,
+                "pure_onnx_ocr" => OcrMode::Local,
+                _ => OcrMode::System,
+            },
             ..Default::default()
         },
         ..Default::default()

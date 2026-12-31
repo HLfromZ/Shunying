@@ -67,15 +67,12 @@ pub struct Picker {
     wheel: Wheel,
 }
 impl Picker {
-    pub fn new(s: Screen, disabled: bool) -> Self {
-        let stack = if disabled {
-            vec![]
-        } else {
-            platform::windows()
-                .into_iter()
-                .filter_map(|w| w.area(s).map(|a| (w, a)))
-                .collect()
-        };
+    pub fn new(s: Screen, windows: &[Target]) -> Self {
+        let stack = windows
+            .iter()
+            .copied()
+            .filter_map(|w| w.area(s).map(|a| (w, a)))
+            .collect();
         Self {
             screen: s,
             stack,
@@ -335,7 +332,7 @@ mod tests {
             scale: 1.,
             ..Default::default()
         };
-        let mut picker = Picker::new(s, true);
+        let mut picker = Picker::new(s, &[]);
         let back = Target {
             x: 100,
             y: 90,

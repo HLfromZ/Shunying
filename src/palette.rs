@@ -23,6 +23,11 @@ pub struct Palette {
     pub single_window: bool,
     pub allow_window: bool,
 }
+mod actions;
+use actions::*;
+pub fn over_slider(x: f32, y: f32) -> bool {
+    hit(slot(SLIDER, Rect::new(0., 0., 0., 0.)), (x, y))
+}
 fn slot(id: u8, r: Rect) -> Rect {
     let (x, y, w, h) = match id {
         0..=10 => {
@@ -34,21 +39,19 @@ fn slot(id: u8, r: Rect) -> Rect {
             };
             (7. + id as f32 * 35. + group, 6., 33., 32.)
         }
-        11 | 12 => (428. + (id - 11) as f32 * 35., 6., 33., 32.),
-        13 => (616., 6., 32., 32.),
+        UNDO | REDO => (428. + (id - UNDO) as f32 * 35., 6., 33., 32.),
+        CANCEL => (616., 6., 32., 32.),
         14..=18 => (12. + (id - 14) as f32 * 25., 57., 20., 20.),
-        19 => (147., 53., 74., 28.),
-        20 => (272., 51., 62., 32.),
-        21 => (344., 51., 54., 32.),
-        22 => (398., 51., 54., 32.),
-        23 => (452., 51., 54., 32.),
-        24 => (506., 51., 54., 32.),
-        25 => (566., 51., 80., 32.),
-        26 => (8., 8., 96., 34.),
-        27 => (if cfg!(windows) { 112. } else { r.w - 132. }, 8., 124., 34.),
-        28 => (if cfg!(windows) { 244. } else { r.w - 210. }, 8., 70., 34.),
-        29 => (111., 8., 98., 34.),
-        _ => (504., 5., 108., 34.),
+        SLIDER => (147., 53., 74., 28.),
+        FILL => (272., 51., 62., 32.),
+        ACTION_END => (566., 51., 80., 32.),
+        ACTION_START..=24 => (344. + 54. * (id - ACTION_START) as f32, 51., 54., 32.),
+        FULL => (8., 8., 96., 34.),
+        RECORD => (if cfg!(windows) { 112. } else { r.w - 132. }, 8., 124., 34.),
+        CANCEL_RECORD => (if cfg!(windows) { 244. } else { r.w - 210. }, 8., 70., 34.),
+        WINDOW => (111., 8., 98., 34.),
+        HANDLE => (504., 5., 108., 34.),
+        _ => unreachable!("unknown toolbar slot"),
     };
     Rect::new(r.x + x, r.y + y, w, h)
 }
@@ -63,42 +66,28 @@ fn label(i: u8, keys: &str) -> String {
                 .map(|k| k.to_string())
                 .unwrap_or_else(|| (i % 10).to_string())
         ),
-        11 => "撤销".into(),
-        12 => "重做".into(),
-        13 => "取消  Esc".into(),
-        19 => "拖动调节".into(),
-        20 => "切换填充".into(),
-        21 => "全向拼接".into(),
-        22 => "识别文字 O".into(),
-        23 => if cfg!(windows) {
-            "贴图 P"
-        } else {
-            "贴图 T"
-        }
-        .into(),
-        24 => format!(
-            "{} {} · PNG G",
-            crate::locale::t("保存"),
-            crate::shell::command('S')
-        ),
-        25 => "复制 ↵".into(),
+        UNDO => "撤销".into(),
+        REDO => "重做".into(),
+        CANCEL => "取消  Esc".into(),
+        SLIDER => "拖动调节".into(),
+        FILL => "切换填充".into(),
         _ => String::new(),
     }
 }
-fn tool_icon(c: &mut Canvas, i: u8, x: f32, y: f32, col: u32) {
+fn tool_icon(c: &mut Canvas, tool: Tool, x: f32, y: f32, col: u32) {
     let stroke = 1.55;
-    match i {
-        0 => c.icon(Glyph::FrameBox, x, y, col),
-        1 => c.outline(Rect::new(x - 9., y - 7., 18., 14.), col),
-        2 => c.path(x, y, &[(-7., 7.), (7., -7.)], stroke, col),
-        3 => {
+    match tool {
+        Tool::Crop => c.icon(Glyph::FrameBox, x, y, col),
+        Tool::Box => c.outline(Rect::new(x - 9., y - 7., 18., 14.), col),
+        Tool::Line => c.path(x, y, &[(-7., 7.), (7., -7.)], stroke, col),
+        Tool::Oval => {
             c.f.stroke(&[Stroke::Circle(x, y, 8.)], stroke, Color::hex(col), c.clip)
         }
-        4 => {
+        Tool::Arrow => {
             c.path(x, y, &[(-7., 7.), (7., -7.), (7., 1.)], stroke, col);
             c.path(x, y, &[(-1., -7.), (7., -7.)], stroke, col)
         }
-        5 => {
+        Tool::Pen => {
             c.path(
                 x,
                 y,
@@ -115,7 +104,7 @@ fn tool_icon(c: &mut Canvas, i: u8, x: f32, y: f32, col: u32) {
             );
             c.path(x, y, &[(2., -6.), (6., -2.)], stroke, col)
         }
-        6 => {
+        Tool::Marker => {
             c.path(
                 x,
                 y,
@@ -125,7 +114,7 @@ fn tool_icon(c: &mut Canvas, i: u8, x: f32, y: f32, col: u32) {
             );
             c.path(x, y, &[(-9., 9.), (-6., 6.)], 3., col)
         }
-        7 => {
+        Tool::Pixel | Tool::Blur => {
             for n in 0..9 {
                 let r = Rect::new(
                     x - 8. + (n % 3) as f32 * 6.,
@@ -140,7 +129,7 @@ fn tool_icon(c: &mut Canvas, i: u8, x: f32, y: f32, col: u32) {
                 }
             }
         }
-        8 => {
+        Tool::Text => {
             c.path(
                 x,
                 y,
@@ -151,7 +140,7 @@ fn tool_icon(c: &mut Canvas, i: u8, x: f32, y: f32, col: u32) {
             c.path(x, y, &[(0., -8.), (0., 8.)], stroke, col);
             c.path(x, y, &[(-4., 8.), (4., 8.)], stroke, col)
         }
-        9 => {
+        Tool::Stamp => {
             c.path(
                 x,
                 y,
@@ -172,7 +161,7 @@ fn tool_icon(c: &mut Canvas, i: u8, x: f32, y: f32, col: u32) {
             );
             c.path(x, y, &[(-8., 8.), (8., 8.)], stroke, col)
         }
-        10 => {
+        Tool::Light => {
             c.outline(Rect::new(x - 10., y - 8., 20., 16.), col);
             c.f.stroke(
                 &[Stroke::Circle(x, y, 4.5)],
@@ -181,32 +170,14 @@ fn tool_icon(c: &mut Canvas, i: u8, x: f32, y: f32, col: u32) {
                 c.clip,
             )
         }
-        11 | 12 => {
-            let s = if i == 11 { 1. } else { -1. };
-            c.path(
-                x,
-                y,
-                &[(-3. * s, -8.), (-8. * s, -3.), (-3. * s, 2.)],
-                stroke,
-                col,
-            );
-            c.path(
-                x,
-                y,
-                &[(-8. * s, -3.), (3. * s, -3.), (7. * s, 0.), (7. * s, 6.)],
-                stroke,
-                col,
-            )
-        }
-        _ => c.icon(Glyph::X, x, y, col),
     }
 }
 fn enabled(i: u8, ed: &Editor, long: bool) -> bool {
     match i {
-        20 => matches!(ed.tool, Tool::Box | Tool::Oval | Tool::Text | Tool::Light),
-        21 => ed.live || !long,
+        FILL => matches!(ed.tool, Tool::Box | Tool::Oval | Tool::Text | Tool::Light),
+        ACTION_START => ed.live || !long,
         14..=18 => !matches!(ed.tool, Tool::Crop | Tool::Pixel | Tool::Blur | Tool::Light),
-        19 => ed.tool != Tool::Crop,
+        SLIDER => ed.tool != Tool::Crop,
         _ => true,
     }
 }
@@ -290,7 +261,7 @@ impl Palette {
         self.bounds = Some(r);
         if !rec
             && let Some(q) = p
-            && hit(slot(30, r), q)
+            && hit(slot(HANDLE, r), q)
         {
             ui.set_cursor(CursorIcon::Grab);
             if ui.input().pressed {
@@ -305,9 +276,13 @@ impl Palette {
         let old = self.hot;
         self.hot = p.and_then(|pt| {
             (if rec {
-                26..=if self.allow_window { 29 } else { 28 }
+                FULL..=if self.allow_window {
+                    WINDOW
+                } else {
+                    CANCEL_RECORD
+                }
             } else {
-                0..=25
+                0..=ACTION_END
             })
             .find(|&i| enabled(i, ed, long) && hit(slot(i, r), pt))
         });
@@ -325,13 +300,13 @@ impl Palette {
             self.pressed.is_some() || self.dragging.is_some() || p.is_some_and(|p| hit(r, p));
         let old_style = ed.style.clone();
         let old_dim = ed.layer.dim;
-        if !ed.live && self.hot == Some(19) && ui.input().scroll != 0. {
+        if !ed.live && self.hot == Some(SLIDER) && ui.input().scroll != 0. {
             ed.adjust(-ui.input().scroll.signum());
         }
-        if self.pressed == Some(19)
+        if self.pressed == Some(SLIDER)
             && let Some((px, _)) = p
         {
-            let b = slot(19, r);
+            let b = slot(SLIDER, r);
             let t = ((px - b.x) / b.w).clamp(0., 1.);
             ed.set_fraction(t);
         }
@@ -359,17 +334,17 @@ impl Palette {
                         self.field.clear();
                         None
                     }
-                    11 | 12 => {
-                        ed.undo(i == 12);
+                    UNDO | REDO => {
+                        ed.undo(i == REDO);
                         None
                     }
-                    13 | 28 => Some(Intent::Cancel),
+                    CANCEL | CANCEL_RECORD => Some(Intent::Cancel),
                     14..=18 => {
                         self.assign(ed, INKS[(i - 14) as usize]);
                         ed.restyle(false);
                         None
                     }
-                    20 => {
+                    FILL => {
                         if ed.tool == Tool::Light {
                             ed.style.oval = !ed.style.oval
                         } else {
@@ -380,37 +355,18 @@ impl Palette {
                         ed.restyle(false);
                         None
                     }
-                    21 if ed.live => {
-                        ed.choose(Tool::Crop);
-                        None
+                    ACTION_START..=ACTION_END => {
+                        actions(ed.live)[(i - ACTION_START) as usize].run(ed)
                     }
-                    22 if ed.live => {
-                        ed.sticky = !ed.sticky;
-                        None
-                    }
-                    23 if ed.live => {
-                        ed.clear(false);
-                        None
-                    }
-                    24 if ed.live => {
-                        ed.delete();
-                        None
-                    }
-                    25 if ed.live => Some(Intent::Cancel),
-                    29 => {
+                    WINDOW => {
                         self.single_window = !self.single_window;
                         None
                     }
-                    21 => Some(Intent::Scroll),
-                    22 => Some(Intent::Ocr),
-                    23 => Some(Intent::Pin),
-                    24 => Some(Intent::Save),
-                    25 => Some(Intent::Copy),
-                    26 => {
+                    FULL => {
                         ed.all();
                         None
                     }
-                    27 => Some(Intent::Record),
+                    RECORD => Some(Intent::Record),
                     _ => None,
                 };
                 return (intent, used);
@@ -444,28 +400,36 @@ impl Palette {
         let hovered = |i| self.hot == Some(i);
         if rec {
             if self.allow_window {
-                let b = cell(29);
+                let b = cell(WINDOW);
                 c.checkbox(
                     b.x + 6.,
                     b.y + 17.,
                     "单窗口",
                     self.single_window,
-                    hovered(29),
+                    hovered(WINDOW),
                 )
             }
-            for (i, name) in [(26, "全屏 F"), (27, "开始录制"), (28, "取消")] {
+            for (i, name) in [
+                (FULL, "全屏 F"),
+                (RECORD, "开始录制"),
+                (CANCEL_RECORD, "取消"),
+            ] {
                 let b = cell(i);
-                if i == 27 {
+                if i == RECORD {
                     c.button(b, if hovered(i) { ACCENT_HOVER } else { ACTIVE })
                 } else if hovered(i) {
                     c.button(b, HOVER)
                 }
-                if i == 28 {
+                if i == CANCEL_RECORD {
                     c.center(b, name, 14., LETTER)
                 } else {
-                    let col = if i == 27 { INK } else { LETTER };
+                    let col = if i == RECORD { INK } else { LETTER };
                     c.symbol(
-                        if i == 27 { Icon::Video } else { Icon::Expand },
+                        if i == RECORD {
+                            Icon::Video
+                        } else {
+                            Icon::Expand
+                        },
                         b.x + 17.,
                         b.y + 17.,
                         17.,
@@ -487,7 +451,7 @@ impl Palette {
                     b,
                     if sel {
                         ACTIVE
-                    } else if i == 13 && !ed.live {
+                    } else if i == CANCEL && !ed.live {
                         0x563438
                     } else {
                         HOVER
@@ -498,9 +462,9 @@ impl Palette {
                 0 if ed.live => Some(Icon::Navigation),
                 0 if long => Some(Icon::Move),
                 2 if ed.style.line == crate::editor::PathMode::Curve && sel => Some(Icon::PenTool),
-                11 => Some(Icon::Undo),
-                12 => Some(Icon::Redo),
-                13 if ed.live => Some(Icon::ChevronDown),
+                UNDO => Some(Icon::Undo),
+                REDO => Some(Icon::Redo),
+                CANCEL if ed.live => Some(Icon::ChevronDown),
                 _ => None,
             };
             if let Some(icon) = standard {
@@ -513,9 +477,13 @@ impl Palette {
                 );
                 continue;
             }
+            if i == CANCEL {
+                c.icon(Glyph::X, b.x + b.w / 2., b.y + b.h / 2., QUIET);
+                continue;
+            }
             tool_icon(
                 c,
-                i,
+                TOOLS[i as usize].0,
                 b.x + b.w / 2.,
                 b.y + b.h / 2.,
                 if sel {
@@ -532,10 +500,8 @@ impl Palette {
         let tip = self
             .hot
             .map(|id| {
-                if ed.live && (21..=25).contains(&id) {
-                    ["鼠标指针", "保持常驻", "清空画布", "删除选中", "隐藏工具栏"]
-                        [(id - 21) as usize]
-                        .to_owned()
+                if (ACTION_START..=ACTION_END).contains(&id) {
+                    actions(ed.live)[(id - ACTION_START) as usize].tip()
                 } else if ed.live && id == 0 {
                     "鼠标指针".into()
                 } else {
@@ -625,7 +591,7 @@ impl Palette {
                 )
             }
             let spot = ed.tool == Tool::Light;
-            c.track(cell(19), ed.fraction());
+            c.track(cell(SLIDER), ed.fraction());
             let value = if spot {
                 format!("{:.0}%", ed.layer.dim)
             } else if ed.tool.entry() {
@@ -634,7 +600,7 @@ impl Palette {
                 format!("{:.0} px", ed.style.width)
             };
             c.text(r.x + 233., r.y + 67., &value, 12., LETTER);
-            if enabled(20, ed, long) {
+            if enabled(FILL, ed, long) {
                 c.checkbox(
                     r.x + 280.,
                     r.y + 67.,
@@ -646,60 +612,34 @@ impl Palette {
                         "填充"
                     },
                     if spot { ed.style.oval } else { ed.style.fill },
-                    hovered(20),
+                    hovered(FILL),
                 )
             }
         }
-        for (i, name) in [
-            (21, "滚动"),
-            (22, "识别"),
-            (23, "贴图"),
-            (24, "保存"),
-            (25, "复制"),
-        ] {
+        for (offset, action) in actions(ed.live).iter().enumerate() {
+            let i = ACTION_START + offset as u8;
             if !enabled(i, ed, long) {
                 continue;
             }
             let b = cell(i);
-            let name = if ed.live {
-                ["指针", "常驻", "清空", "删除", "收起"][(i - 21) as usize]
-            } else {
-                name
-            };
-            if ed.live && ((i == 21 && ed.tool == Tool::Crop) || (i == 22 && ed.sticky)) {
+            let name = action.name;
+            if action.active(ed) {
                 c.button(b, CHOSEN)
             }
-            if i == 25 {
+            if i == ACTION_END {
                 c.button(b, if hovered(i) { ACCENT_HOVER } else { ACTIVE })
             } else if hovered(i) {
                 c.button(b, HOVER)
             }
-            let icon = if ed.live {
-                [
-                    Icon::Navigation,
-                    Icon::Pin,
-                    Icon::Trash,
-                    Icon::Eraser,
-                    Icon::ChevronDown,
-                ]
-            } else {
-                [
-                    Icon::Layers,
-                    Icon::WholeWord,
-                    Icon::Pin,
-                    Icon::Save,
-                    Icon::Copy,
-                ]
-            };
-            let ink = if i == 25 {
+            let ink = if i == ACTION_END {
                 INK
-            } else if ed.live && i == 23 {
+            } else if matches!(action.command, Command::Clear) {
                 crate::shell::DANGER
             } else {
                 LETTER
             };
-            let x = b.x + if i == 25 { 17. } else { 12. };
-            c.symbol(icon[(i - 21) as usize], x, b.y + 16., 15., ink);
+            let x = b.x + if i == ACTION_END { 17. } else { 12. };
+            c.symbol(action.icon, x, b.y + 16., 15., ink);
             c.center(
                 Rect::new(x + 9., b.y, b.x + b.w - x - 10., b.h),
                 name,
@@ -969,7 +909,7 @@ mod layout_checks {
     #[test]
     fn controls_have_disjoint_hit_boxes() {
         for (w, h, items) in [
-            (Palette::WIDTH, 91., 0..=25),
+            (Palette::WIDTH, 91., 0..=ACTION_END),
             (322., 50., 26..=28),
             #[cfg(target_os = "macos")]
             (424., 50., 26..=29),

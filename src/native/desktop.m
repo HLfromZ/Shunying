@@ -245,41 +245,41 @@ int sy_snapshot(Screen screen, bool cursor, ReadView *view){
  }
 }
 void sy_unlock(void *owner){if(owner)CFRelease(owner);}
+typedef uint8_t *(*Allocate)(void *,size_t);
 static bool writePasteboard(NSPasteboard *pb,const uint8_t* bytes,size_t len,bool text){
  @autoreleasepool {
     NSData *data=[NSData dataWithBytes:bytes length:len];
+    NSPasteboardItem *item=[NSPasteboardItem new];
+    if(![item setData:data forType:text?NSPasteboardTypeString:NSPasteboardTypePNG])return NO;
     [pb clearContents];
-    if(text)return [pb setString:[[NSString alloc]initWithData:data encoding:NSUTF8StringEncoding] forType:NSPasteboardTypeString];
-    NSImage *img=[[NSImage alloc]initWithData:data];
-    if(!img)return NO;
-    BOOL ok=[pb setData:data forType:(len>4&&bytes[0]==137?NSPasteboardTypePNG:@"public.jpeg")];
-    NSData *tiff=img.TIFFRepresentation;
-    if(tiff)[pb setData:tiff forType:NSPasteboardTypeTIFF];
-    return ok;
+    return [pb writeObjects:@[item]];
  }
 }
-static size_t readPasteboard(NSPasteboard *pb,uint8_t *buf,size_t cap){
+static size_t readPasteboard(NSPasteboard *pb,void *context,Allocate allocate){
  @autoreleasepool{
-   NSData *data=[pb dataForType:@"public.jpeg"]?:[pb dataForType:NSPasteboardTypePNG];
+   NSData *data=[pb dataForType:NSPasteboardTypePNG]?:[pb dataForType:@"public.jpeg"];
    if(!data){
       NSData *t=[pb dataForType:NSPasteboardTypeTIFF];
       if(t)data=[[NSBitmapImageRep imageRepWithData:t] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
    }
-   if(buf&&data.length<=cap)[data getBytes:buf length:data.length];
+   if(!data.length)return 0;
+   uint8_t *dst=allocate(context,data.length);
+   if(!dst)return 0;
+   [data getBytes:dst length:data.length];
    return data.length;
  }
 }
 bool sy_copy(const uint8_t* bytes,size_t len,bool text){
  return writePasteboard(NSPasteboard.generalPasteboard,bytes,len,text);
 }
-size_t sy_paste(uint8_t *buf,size_t cap){
- return readPasteboard(NSPasteboard.generalPasteboard,buf,cap);
+size_t sy_paste(void *context,Allocate allocate){
+ return readPasteboard(NSPasteboard.generalPasteboard,context,allocate);
 }
-size_t sy_test_board(const uint8_t *data,size_t n,const uint8_t *rgba,uint32_t w,uint32_t h,uint8_t *out,size_t cap){
+size_t sy_test_board(const uint8_t *data,size_t n,const uint8_t *dib,size_t dibLen,void *context,Allocate allocate){
  @autoreleasepool{
-   (void)rgba;(void)w;(void)h;
+   (void)dib;(void)dibLen;
    NSPasteboard *board=[NSPasteboard pasteboardWithUniqueName];
-   size_t count=writePasteboard(board,data,n,false)?readPasteboard(board,out,cap):0;
+   size_t count=writePasteboard(board,data,n,false)?readPasteboard(board,context,allocate):0;
    [board releaseGlobally];
    return count;
  }

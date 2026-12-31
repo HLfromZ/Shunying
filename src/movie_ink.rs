@@ -38,12 +38,15 @@ fn put(buf: &mut [u8], idx: usize, value: f32) {
     buf[2 * idx..2 * idx + 2]
         .copy_from_slice(&((value.round().clamp(0., 1023.) as u16) << 6).to_le_bytes())
 }
-fn decoded(buf: &[u8], w: u32, h: u32, hdr: bool) -> Scene {
+fn decoded(buf: &[u8], w: u32, h: u32, hdr: bool, region: crate::scene::Area) -> Scene {
     let n = (w * h) as usize;
     let stride = w as usize;
-    let pixels = (0..n)
+    let pixels = (0..region.w as usize * region.h as usize)
         .into_par_iter()
-        .map(|i| {
+        .map(|index| {
+            let i = (region.y as usize + index / region.w as usize) * stride
+                + region.x as usize
+                + index % region.w as usize;
             if !hdr {
                 return [
                     linear(buf[i * 4]),
@@ -61,7 +64,11 @@ fn decoded(buf: &[u8], w: u32, h: u32, hdr: bool) -> Scene {
             to_srgb([r, g, b].map(inverse_pq))
         })
         .collect();
-    Scene { w, h, pixels }
+    Scene {
+        w: region.w,
+        h: region.h,
+        pixels,
+    }
 }
 fn stamp(pixel: u32) -> [f32; 4] {
     let alpha = (pixel >> 24) as f32 / 255.;
@@ -69,12 +76,7 @@ fn stamp(pixel: u32) -> [f32; 4] {
         return [0.; 4];
     }
     let [r, g, b] = [16, 8, 0].map(|k| linear((((pixel >> k) & 255) as f32 / alpha).round() as u8));
-    let [r, g, b] = [
-        0.627404 * r + 0.329283 * g + 0.043313 * b,
-        0.069097 * r + 0.91954 * g + 0.011363 * b,
-        0.016391 * r + 0.088013 * g + 0.895596 * b,
-    ]
-    .map(|v| pq_word(v) as f32 / 65535.);
+    let [r, g, b] = crate::scene::rec2020([r, g, b]).map(|v| pq_word(v) as f32 / 65535.);
     let y = 0.2627 * r + 0.678 * g + 0.0593 * b;
     [
         alpha,
@@ -146,6 +148,7 @@ pub struct Mixer {
     visible: bool,
     renderer: Option<Renderer>,
     paint: Vec<u32>,
+    scratch: Vec<crate::scene::Pixel>,
     output: Vec<u8>,
     fading: bool,
 }
@@ -160,6 +163,7 @@ impl Mixer {
             visible: false,
             renderer: None,
             paint: vec![],
+            scratch: vec![],
             output: vec![],
             fading: false,
         }
@@ -200,7 +204,12 @@ impl Mixer {
             let mut mask;
             let doc = if doc.needs_mask() {
                 mask = (*doc).clone();
-                mask.refresh(&decoded(base, self.w, self.h, self.hdr));
+                mask.refresh_regions(
+                    self.w,
+                    self.h,
+                    |a| Some(decoded(base, self.w, self.h, self.hdr, a)),
+                    &mut self.scratch,
+                );
                 &mask
             } else {
                 &*doc
@@ -249,5 +258,26 @@ mod tests {
                 assert_eq!(&buf[16..], &src[16..]);
             }
         }
+    }
+}
+
+#[test]
+fn region_decode_includes_correct_chroma_at_odd_offsets() {
+    use crate::scene::Area;
+    for hdr in [true, false] {
+        let buf: Vec<u8> = (0..16 * 12 * if hdr { 3 } else { 4 })
+            .map(|n| (n * 47) as u8)
+            .collect();
+        let area = Area {
+            x: 3,
+            y: 1,
+            w: 9,
+            h: 7,
+        };
+        let full = decoded(&buf, 16, 12, hdr, Area::all(16, 12));
+        assert_eq!(
+            decoded(&buf, 16, 12, hdr, area).pixels,
+            full.crop(area).unwrap().pixels
+        );
     }
 }

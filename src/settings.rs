@@ -48,7 +48,7 @@ impl Default for RecordingConfig {
         }
     }
 }
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Keys {
     pub capture: String,
@@ -85,7 +85,7 @@ impl Default for Keys {
         }
     }
 }
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub hotkeys: Keys,
@@ -169,11 +169,32 @@ impl Settings {
         Ok(v)
     }
     pub fn save(&self, dir: &std::path::Path) -> Result<(), String> {
-        std::fs::write(
-            dir.join("profile.toml"),
-            toml::to_string_pretty(self).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())
+        use std::io::Write;
+        let bytes = toml::to_string_pretty(self).map_err(|e| e.to_string())?;
+        let tmp = dir.join(format!(
+            ".profile-{}-{}.tmp",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut f = options.open(&tmp).map_err(|e| e.to_string())?;
+        let result = f.write_all(bytes.as_bytes()).and_then(|_| f.flush());
+        drop(f);
+        result
+            .and_then(|_| std::fs::rename(&tmp, dir.join("profile.toml")))
+            .inspect_err(|_| {
+                let _ = std::fs::remove_file(&tmp);
+            })
+            .map_err(|e| e.to_string())
     }
 }
 pub fn profile() -> PathBuf {
@@ -233,4 +254,19 @@ mod tests {
             assert_eq!(p.rate(), rate)
         }
     }
+}
+
+#[test]
+fn profile_roundtrip_preserves_mode_and_keys() {
+    let path = file(&std::env::temp_dir(), "profile-test");
+    let mut s = Settings::load(&path).unwrap();
+    s.ocr.mode = crate::recognition::OcrMode::External;
+    s.quality = 100;
+    s.history = true;
+    s.hotkeys.record_ink = s.hotkeys.screen_ink.clone();
+    s.save(&path).unwrap();
+    assert_eq!(Settings::load(&path).unwrap(), s);
+    assert_eq!(std::fs::read_dir(&path).unwrap().count(), 1);
+    std::fs::remove_file(path.join("profile.toml")).unwrap();
+    std::fs::remove_dir(path).unwrap();
 }

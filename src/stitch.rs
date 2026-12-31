@@ -191,13 +191,7 @@ impl Panorama {
             return Err("长图过大，请分段保存".into());
         }
         if w != self.canvas.w || h != self.canvas.h {
-            let mut larger = Scene {
-                w,
-                h,
-                pixels: vec![crate::scene::GAP; w as usize * h as usize],
-            };
-            paste(&mut larger, &self.canvas, (-left) as u32, (-top) as u32);
-            self.canvas = larger;
+            grow(&mut self.canvas, w, h, (-left) as usize, (-top) as usize)?;
         }
         self.at = ((x - left) as u32, (y - top) as u32);
         paste(&mut self.canvas, &next, self.at.0, self.at.1);
@@ -205,6 +199,35 @@ impl Panorama {
         self.accepted += 1;
         Ok(true)
     }
+}
+// Downward scroll normally just appends rows. For a larger stride or a
+// changed origin move rows from the end, before filling the uncovered edges.
+fn grow(canvas: &mut Scene, w: u32, h: u32, left: usize, top: usize) -> Result<(), String> {
+    let (old_w, old_h) = (canvas.w as usize, canvas.h as usize);
+    let width = w as usize;
+    let len = width * h as usize;
+    let pixels = &mut canvas.pixels;
+    if len > pixels.capacity() {
+        let capacity = (pixels.capacity() + pixels.capacity() / 4).clamp(len, LIMIT);
+        pixels
+            .try_reserve_exact(capacity - pixels.len())
+            .map_err(|_| "长图内存不足，请分段保存")?;
+    }
+    pixels.resize(len, crate::scene::GAP);
+    if width == old_w && top > 0 {
+        pixels.copy_within(0..old_w * old_h, top * width);
+    } else if width != old_w {
+        for y in (0..old_h).rev() {
+            let dst = (y + top) * width;
+            pixels.copy_within(y * old_w..(y + 1) * old_w, dst + left);
+            pixels[dst..dst + left].fill(crate::scene::GAP);
+            pixels[dst + left + old_w..dst + width].fill(crate::scene::GAP);
+        }
+    }
+    pixels[..top * width].fill(crate::scene::GAP);
+    canvas.w = w;
+    canvas.h = h;
+    Ok(())
 }
 fn paste(dst: &mut Scene, src: &Scene, x: u32, y: u32) {
     for (i, row) in src.pixels.chunks_exact(src.w as usize).enumerate() {
@@ -301,5 +324,30 @@ mod tests {
             assert!(pan.add(crop(x, y)).unwrap())
         }
         assert_eq!(pan.canvas.pixels, full.pixels);
+    }
+}
+
+#[test]
+fn grow_preserves_existing_pixels_and_only_introduces_gaps() {
+    for (w, h, l, t) in [
+        (3, 8, 0, 0),
+        (3, 8, 0, 5),
+        (6, 3, 0, 0),
+        (7, 6, 4, 3),
+        (9, 5, 2, 1),
+    ] {
+        let mut canvas = Scene {
+            w: 3,
+            h: 3,
+            pixels: (1..=9).map(|i| [i as f32; 3]).collect(),
+        };
+        let mut reference = Scene {
+            w,
+            h,
+            pixels: vec![crate::scene::GAP; w as usize * h as usize],
+        };
+        paste(&mut reference, &canvas, l, t);
+        grow(&mut canvas, w, h, l as usize, t as usize).unwrap();
+        assert_eq!(canvas.pixels, reference.pixels);
     }
 }

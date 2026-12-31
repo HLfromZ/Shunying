@@ -2,7 +2,7 @@
 // Modified for Shunying since the 0.3.9 reference. See docs/lineage.json and NOTICE.txt.
 // Native frozen image under the transparent controls. Only touched on the AppKit thread.
 #import <AppKit/AppKit.h>
-#import <ImageIO/ImageIO.h>
+
 #import <QuartzCore/QuartzCore.h>
 
 static NSString *const layerName = @"Shunying.Backdrop";
@@ -15,7 +15,7 @@ static NSWindow *windowForTitle(const char *title) {
     return nil;
 }
 
-static bool install(NSWindow *window, CGImageRef image, float opacity, bool hdr) {
+static bool install(NSWindow *window, CGImageRef image, bool hdr) {
     CALayer *root = window.contentView.layer;
     if (!root || !image || (hdr && CGImageGetContentHeadroom(image) <= 1.0f)) return false;
     [CATransaction begin];
@@ -26,7 +26,6 @@ static bool install(NSWindow *window, CGImageRef image, float opacity, bool hdr)
     photo.autoresizingMask = kCALayerWidthSizable | kCALayerHeightSizable;
     photo.contentsScale = window.backingScaleFactor;
     photo.contentsGravity = kCAGravityResize;
-    photo.opacity = opacity;
     if (hdr) {
         // Older SDKs only declare wantsExtendedDynamicRangeContent.
 #if defined(__MAC_26_0) && __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_26_0
@@ -61,7 +60,7 @@ bool shunying_show_sdr(const char *title, const uint8_t *rgba, size_t w, size_t 
     CGImageRef frame = CGImageCreate(w, h, 8, 32, w * 4, space,
         kCGBitmapByteOrder32Big | kCGImageAlphaNoneSkipLast, provider, NULL, false,
         kCGRenderingIntentDefault);
-    bool ok = install(window, frame, 1, false);
+    bool ok = install(window, frame, false);
     CGImageRelease(frame);
     CGColorSpaceRelease(space);
     CGDataProviderRelease(provider);
@@ -83,39 +82,11 @@ bool shunying_show_pq(const char *title, const uint16_t *samples, size_t w, size
     CGImageRef frame = CGImageCreateWithContentHeadroom(
         peak, w, h, 16, 64, w * 8, space, kCGBitmapByteOrder16Little | kCGImageAlphaPremultipliedLast,
         provider, NULL, false, kCGRenderingIntentDefault);
-    bool ok = install(window, frame, 1, true);
+    bool ok = install(window, frame, true);
     CGImageRelease(frame);
     CGColorSpaceRelease(space);
     CGDataProviderRelease(provider);
     return ok;
-}
-
-bool shunying_show_encoded(const char *title, const uint8_t *bytes, size_t len, float opacity) {
-    NSWindow *window = windowForTitle(title);
-    if (!window) return false;
-    NSData *data = [NSData dataWithBytes:bytes length:len];
-    CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
-    if (!source) return false;
-    NSDictionary *options = @{
-        (__bridge NSString *)kCGImageSourceDecodeRequest : (__bridge NSString *)kCGImageSourceDecodeToHDR,
-        (__bridge NSString *)kCGImageSourceShouldAllowFloat : @YES
-    };
-    CGImageRef frame = CGImageSourceCreateImageAtIndex(source, 0, (__bridge CFDictionaryRef)options);
-    bool ok = install(window, frame, opacity, true);
-    CGImageRelease(frame);
-    CFRelease(source);
-    return ok;
-}
-
-void shunying_set_opacity(const char *title, float value) {
-    for (CALayer *layer in windowForTitle(title).contentView.layer.sublayers) {
-        if (![layer.name isEqual:layerName]) continue;
-        [CATransaction begin];
-        [CATransaction setDisableActions:YES];
-        layer.opacity = value;
-        [CATransaction commit];
-        break;
-    }
 }
 
 void sy_viewport(const char *name,float x,float y,float w,float h){

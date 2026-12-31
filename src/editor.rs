@@ -106,11 +106,21 @@ pub const TOOLS: [(Tool, &str); 11] = [
     (Tool::Light, "高亮"),
 ];
 impl Tool {
+    pub fn shortcut(keys: &str, input: &str) -> Option<Self> {
+        let idx = input
+            .chars()
+            .find_map(|c| keys.chars().position(|k| k.eq_ignore_ascii_case(&c)))?;
+        TOOLS.get(idx + 1).map(|item| item.0)
+    }
     pub fn entry(self) -> bool {
         matches!(self, Self::Text | Self::Stamp)
     }
     pub fn index(self) -> usize {
-        if self == Self::Blur { 7 } else { self as usize }
+        if self == Self::Blur {
+            Self::Pixel as usize
+        } else {
+            self as usize
+        }
     }
 }
 pub const INKS: [u32; 5] = [0xf1726b, 0xe5bb72, 0x71bea8, 0x7ca9e6, 0xf1f4f8];
@@ -328,14 +338,29 @@ impl Mark {
         if !self.mask() || base.pixels.is_empty() {
             return;
         }
-        let area = pixels(self.bounds());
-        if let Ok(mut img) = base.crop(Area {
-            x: area.x,
-            y: area.y,
-            w: area.w.min(base.w.saturating_sub(area.x)),
-            h: area.h.min(base.h.saturating_sub(area.y)),
-        }) {
-            filter(
+        self.refresh_with(
+            base.w,
+            base.h,
+            &mut |area| base.crop(area).ok(),
+            &mut Vec::new(),
+        )
+    }
+    fn refresh_with(
+        &mut self,
+        w: u32,
+        h: u32,
+        read: &mut impl FnMut(Area) -> Option<Scene>,
+        scratch: &mut Vec<crate::scene::Pixel>,
+    ) {
+        self.patch = None;
+        let mut area = pixels(self.bounds());
+        area.w = area.w.min(w.saturating_sub(area.x));
+        area.h = area.h.min(h.saturating_sub(area.y));
+        if !area.valid(w, h) {
+            return;
+        }
+        if let Some(mut img) = read(area) {
+            filter::apply(
                 &mut img,
                 (if self.kind == Tool::Pen {
                     self.width * 0.45
@@ -344,6 +369,7 @@ impl Mark {
                 })
                 .max(5.) as u32,
                 self.kind == Tool::Blur || self.style.mask == 2,
+                scratch,
             );
             let mut px = img.rgba();
             if self.kind == Tool::Pen {
@@ -362,7 +388,10 @@ impl Mark {
                         for x in ((a.0.min(b.0) - radius) as u32).max(area.x)
                             ..((a.0.max(b.0) + radius).ceil() as u32).min(area.x + img.w)
                         {
-                            if segment((x as f32, y as f32), a, b) <= radius {
+                            if img.pixels[((y - area.y) * img.w + x - area.x) as usize]
+                                != crate::scene::GAP
+                                && segment((x as f32, y as f32), a, b) <= radius
+                            {
                                 px[(((y - area.y) * img.w + x - area.x) * 4 + 3) as usize] = 255;
                             }
                         }
@@ -550,9 +579,28 @@ impl Layer {
         self.marks.iter().any(Mark::mask)
     }
     pub fn refresh(&mut self, base: &Scene) {
-        for m in &mut self.marks {
-            if m.mask() {
-                m.refresh(base)
+        self.refresh_regions(base.w, base.h, |a| base.crop(a).ok(), &mut Vec::new());
+    }
+    pub fn refresh_regions(
+        &mut self,
+        w: u32,
+        h: u32,
+        mut read: impl FnMut(Area) -> Option<Scene>,
+        scratch: &mut Vec<crate::scene::Pixel>,
+    ) {
+        for mark in &mut self.marks {
+            if mark.mask() {
+                mark.refresh_with(w, h, &mut read, scratch);
+            }
+        }
+    }
+    pub fn accept_preview(&mut self, from: Self) {
+        if self.revision != from.revision {
+            return;
+        }
+        for (m, src) in self.marks.iter_mut().zip(from.marks) {
+            if m.id == src.id && m.mask() && m.bounds() == src.bounds() {
+                m.patch = src.patch;
             }
         }
     }
@@ -735,7 +783,7 @@ impl Editor {
                 PathMode::Polyline => PathMode::Curve,
                 PathMode::Curve => PathMode::Straight,
             };
-        } else if self.tool.index() == 7 && tool.index() == 7 {
+        } else if self.tool.index() == Tool::Pixel.index() && tool.index() == Tool::Pixel.index() {
             self.tool = if self.tool == Tool::Blur {
                 Tool::Pixel
             } else {
@@ -1412,6 +1460,16 @@ impl Editor {
             bounds,
         );
     }
+    pub fn finish_shared(self) -> Result<Arc<Scene>, String> {
+        if self.area == Some(Area::all(self.base.w, self.base.h))
+            && self.layer.marks.is_empty()
+            && self.pending_text.is_none()
+            && !self.building
+        {
+            return Ok(self.base);
+        }
+        self.finish().map(Arc::new)
+    }
     pub fn finish(mut self) -> Result<Scene, String> {
         if self.pending_text.is_some() {
             self.commit_text()
@@ -1461,57 +1519,7 @@ impl Editor {
         Ok(out)
     }
 }
-fn filter(s: &mut Scene, size: u32, blur: bool) {
-    let (w, h) = (s.w as usize, s.h as usize);
-    let step = size as usize;
-    if !blur {
-        for y in (0..h).step_by(step) {
-            for x in (0..w).step_by(step) {
-                let mut sum = [0.; 3];
-                let mut n = 0.;
-                for j in y..h.min(y + step) {
-                    for pixel in &s.pixels[j * w + x..j * w + w.min(x + step)] {
-                        for i in 0..3 {
-                            sum[i] += pixel[i]
-                        }
-                        n += 1.;
-                    }
-                }
-                for j in y..h.min(y + step) {
-                    s.pixels[j * w + x..j * w + w.min(x + step)].fill(sum.map(|v| v / n));
-                }
-            }
-        }
-    } else {
-        // Three separable box passes give a smooth blur at constant cost per pixel.
-        let mut work = s.pixels.clone();
-        for _ in 0..3 {
-            for (lines, len, stride, start) in [(h, w, 1, w), (w, h, w, 1)] {
-                for j in 0..lines {
-                    let at = |i: usize| j * start + i * stride;
-                    let mut acc = [0.; 3];
-                    let (mut l, mut r) = (0, 0);
-                    for i in 0..len {
-                        while r < len.min(i + step + 1) {
-                            for (c, v) in acc.iter_mut().zip(s.pixels[at(r)]) {
-                                *c += v
-                            }
-                            r += 1
-                        }
-                        while l < i.saturating_sub(step) {
-                            for (c, v) in acc.iter_mut().zip(s.pixels[at(l)]) {
-                                *c -= v
-                            }
-                            l += 1
-                        }
-                        work[at(i)] = acc.map(|v| v / (r - l) as f32)
-                    }
-                }
-                std::mem::swap(&mut s.pixels, &mut work)
-            }
-        }
-    }
-}
+mod filter;
 
 impl Editor {
     pub fn fraction(&self) -> f32 {
@@ -1609,14 +1617,8 @@ impl Editor {
             return true;
         }
         if self.live && self.pending_text.is_none() {
-            if let Some(i) = ui
-                .input()
-                .text
-                .chars()
-                .find_map(|c| keys.chars().position(|k| k.eq_ignore_ascii_case(&c)))
-                && i < 10
-            {
-                self.choose(TOOLS[i + 1].0);
+            if let Some(tool) = Tool::shortcut(keys, &ui.input().text) {
+                self.choose(tool);
                 return true;
             }
             if ui.take_key(Key::Undo) {
@@ -2052,4 +2054,15 @@ fn selection_mask_is_neutral_and_only_outside() {
     assert_eq!(layer.pixels[160 * 640 + 320], 0);
     let original = ed.base.crop(a).unwrap();
     assert_eq!(ed.finish().unwrap().pixels, original.pixels);
+}
+
+#[test]
+fn unedited_full_frame_is_shared() {
+    let pixels = std::sync::Arc::new(Scene::chart());
+    let mut ed = Editor::new(pixels.clone(), 1.);
+    ed.all();
+    assert!(std::sync::Arc::ptr_eq(
+        &pixels,
+        &ed.finish_shared().unwrap()
+    ));
 }

@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 from build import ROOT, VERSION, build
 
-LABEL = "Shunying-" + VERSION + "-rc.1"
+LABEL = "Shunying-" + VERSION
 DOCS = ("LICENSE", "NOTICE.txt", "THIRD_PARTY.md", "PRIVACY.md", "docs/DAILY.md")
 MANIFEST = ROOT / "tools/source-files.txt"
 

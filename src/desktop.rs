@@ -1,4 +1,4 @@
-use crate::scene::Scene;
+use crate::scene::{Area, Scene};
 use std::ffi::{CStr, CString, c_char, c_void};
 #[derive(Default, Clone, Copy, Debug)]
 #[repr(C)]
@@ -14,7 +14,7 @@ pub struct Screen {
 unsafe extern "C" {
     fn sy_screens(screen: *mut Screen, count: i32) -> i32;
     fn sy_ocr(p: *const u8, w: u32, h: u32, result: *mut c_char, limit: usize) -> bool;
-    fn sy_paste(bytes: *mut u8, limit: usize) -> usize;
+    fn sy_paste(context: *mut c_void, allocate: Allocate) -> usize;
 }
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
@@ -57,7 +57,7 @@ unsafe extern "C" {
         hdr: bool,
         white: f32,
     ) -> bool;
-    fn sy_copy_win(data: *const u8, n: usize, rgba: *const u8, w: u32, h: u32) -> bool;
+    fn sy_copy_win(data: *const u8, n: usize, dib: *const u8, len_dib: usize) -> bool;
     fn shunying_windows_passthrough(handle: *mut c_void, on: bool);
 }
 #[cfg(target_os = "macos")]
@@ -124,13 +124,16 @@ impl Screen {
         (self.left as f32 / d, self.top as f32 / d)
     }
     pub fn freeze(self, cursor: bool) -> Result<Scene, String> {
+        self.freeze_area(cursor, Area::all(self.w, self.h))
+    }
+    pub fn freeze_area(self, cursor: bool, area: Area) -> Result<Scene, String> {
+        if !area.valid(self.w, self.h) {
+            return Err("选区不在屏幕范围内".into());
+        }
         #[cfg(windows)]
         {
-            let frame = crate::dx::capture(self.id, cursor).ok_or("显卡未返回画面")?;
-            if (frame.w, frame.h) != (self.w, self.h) {
-                return Err("显示器布局已变化，请重新框选".into());
-            }
-            Ok(frame)
+            crate::dx::capture(self, cursor, area)
+                .ok_or_else(|| "屏幕布局已改变或显卡未返回画面".into())
         }
         #[cfg(target_os = "macos")]
         {
@@ -141,7 +144,7 @@ impl Screen {
                     let bytes = unsafe {
                         std::slice::from_raw_parts(view.base, view.pitch * self.h as usize)
                     };
-                    Scene::from_fp16(self.w, self.h, view.pitch, bytes, 1.)
+                    Scene::from_fp16(area, view.pitch, bytes, 1.)
                 }
                 1 => Err("请在系统设置中允许当前程序录制屏幕".into()),
                 n => Err(format!("无法采集屏幕（{n}）")),
@@ -182,6 +185,35 @@ impl Surface {
             Self::Pq(frame.pq_frame(), peak)
         } else {
             Self::Rgb(frame.rgba_with_range(false))
+        }
+    }
+    /// A checkerboard belongs to the preview only. The edit buffer keeps GAP.
+    pub fn checkerboard(&mut self, width: u32) {
+        let w = width as usize;
+        let tile = |i: usize| {
+            if ((i % w) / 16 + (i / w) / 16).is_multiple_of(2) {
+                0.18
+            } else {
+                0.09
+            }
+        };
+        match self {
+            Self::Rgb(buffer) => {
+                for (i, px) in buffer.chunks_exact_mut(4).enumerate() {
+                    if px[3] == 0 {
+                        let v = crate::scene::srgb(tile(i));
+                        px.copy_from_slice(&[v, v, v, 255])
+                    }
+                }
+            }
+            Self::Pq(buffer, _) => {
+                for (i, px) in buffer.iter_mut().enumerate() {
+                    if px[3] == 0 {
+                        let v = crate::scene::pq_word(tile(i));
+                        *px = [v, v, v, u16::MAX]
+                    }
+                }
+            }
         }
     }
     pub fn show(self, name: &str, w: u32, h: u32) -> bool {
@@ -237,22 +269,15 @@ pub fn pin_pass(name: &str, on: bool) {
     #[cfg(not(windows))]
     let _ = (name, on);
 }
+// Windows prepares and publishes both representations off the UI thread.
+#[cfg(windows)]
 pub fn copy_image(bytes: &[u8], image: &Scene) -> bool {
-    #[cfg(target_os = "macos")]
-    unsafe {
-        let _ = image;
-        sy_copy(bytes.as_ptr(), bytes.len(), false)
-    }
-    #[cfg(windows)]
-    unsafe {
-        sy_copy_win(
-            bytes.as_ptr(),
-            bytes.len(),
-            image.rgba().as_ptr(),
-            image.w,
-            image.h,
-        )
-    }
+    let dib = image.dib();
+    unsafe { sy_copy_win(bytes.as_ptr(), bytes.len(), dib.as_ptr(), dib.len()) }
+}
+#[cfg(target_os = "macos")]
+pub fn copy_image(bytes: &[u8]) -> bool {
+    unsafe { sy_copy(bytes.as_ptr(), bytes.len(), false) }
 }
 pub fn copy_text(text: &str) -> bool {
     #[cfg(target_os = "macos")]
@@ -261,19 +286,26 @@ pub fn copy_text(text: &str) -> bool {
     }
     #[cfg(windows)]
     unsafe {
-        sy_copy_win(text.as_ptr(), text.len(), std::ptr::null(), 0, 0)
+        sy_copy_win(text.as_ptr(), text.len(), std::ptr::null(), 0)
     }
 }
-pub fn paste() -> Result<Scene, String> {
-    let n = unsafe { sy_paste(std::ptr::null_mut(), 0) };
-    if n == 0 || n > 512 * 1024 * 1024 {
+type Allocate = unsafe extern "C" fn(*mut c_void, usize) -> *mut u8;
+unsafe extern "C" fn allocate_image(context: *mut c_void, size: usize) -> *mut u8 {
+    let bytes = unsafe { &mut *context.cast::<Vec<u8>>() };
+    if size == 0 || size > 512 * 1024 * 1024 || bytes.try_reserve_exact(size).is_err() {
+        return std::ptr::null_mut();
+    }
+    bytes.as_mut_ptr()
+}
+pub fn paste_bytes() -> Result<Vec<u8>, String> {
+    let mut bytes = Vec::<u8>::new();
+    let n = unsafe { sy_paste(std::ptr::from_mut(&mut bytes).cast(), allocate_image) };
+    if n == 0 || n > bytes.capacity() {
         return Err("剪贴板没有可用的图像".into());
     }
-    let mut v = vec![0; n];
-    if unsafe { sy_paste(v.as_mut_ptr(), n) } != n {
-        return Err("剪贴板已更改".into());
-    }
-    Scene::decode(&v)
+    // The synchronous native call filled exactly this prefix before unlocking.
+    unsafe { bytes.set_len(n) }
+    Ok(bytes)
 }
 pub fn ocr(scene: &Scene) -> Result<String, String> {
     let mut out = vec![0u8; 1024 * 1024];
@@ -307,30 +339,32 @@ fn hdr_clipboard_roundtrip_isolated() {
         fn sy_test_board(
             input: *const u8,
             n: usize,
-            rgba: *const u8,
-            w: u32,
-            h: u32,
-            out: *mut u8,
-            cap: usize,
+            dib: *const u8,
+            dib_len: usize,
+            ctx: *mut c_void,
+            allocate: Allocate,
         ) -> usize;
     }
     let chart = Scene::chart();
-    let rgba = chart.rgba();
-    for data in [chart.encode(97).unwrap(), chart.png().unwrap()] {
-        let mut out = vec![0; data.len() + 8192];
+    let dib = chart.dib();
+    {
+        let data = chart.clipboard_png().unwrap();
+        assert_eq!(data[25], 6);
+        let mut out = Vec::<u8>::new();
         let len = unsafe {
             sy_test_board(
                 data.as_ptr(),
                 data.len(),
-                rgba.as_ptr(),
-                chart.w,
-                chart.h,
-                out.as_mut_ptr(),
-                out.len(),
+                dib.as_ptr(),
+                dib.len(),
+                std::ptr::from_mut(&mut out).cast(),
+                allocate_image,
             )
         };
+        assert!(len <= out.capacity());
+        unsafe { out.set_len(len) };
         assert!(
-            (data.len()..=out.len()).contains(&len),
+            len >= data.len(),
             "format unavailable or session is interactive"
         );
         assert_eq!(&out[..data.len()], &data);

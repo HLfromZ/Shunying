@@ -42,57 +42,58 @@ struct Board{
     HWND owner=CreateWindowExW(0,L"STATIC",L"",0,0,0,0,0,HWND_MESSAGE,nullptr,nullptr,nullptr);
     bool ready=owner&&OpenClipboard(owner)!=0;
     ~Board(){if(ready)CloseClipboard();if(owner)DestroyWindow(owner);}
-    bool put(UINT id,const void *src,size_t n){
-        HGLOBAL h=GlobalAlloc(GMEM_MOVEABLE,n);
-        if(!h)return false;
-        if(auto data=GlobalLock(h)){
-            memcpy(data,src,n);GlobalUnlock(h);
-            if(SetClipboardData(id,h))return true;
-        }
-        GlobalFree(h);return false;
+};
+// Allocate everything before opening the clipboard. Ownership transfers only
+// after SetClipboardData succeeds.
+struct Payload {
+    HGLOBAL handle;
+    Payload(const void *src,size_t n):handle(GlobalAlloc(GMEM_MOVEABLE,n)){
+        if(!handle)return;
+        if(auto ptr=GlobalLock(handle)){memcpy(ptr,src,n);GlobalUnlock(handle);}
+        else{GlobalFree(handle);handle=nullptr;}
+    }
+    Payload(const Payload&)=delete;
+    ~Payload(){if(handle)GlobalFree(handle);}
+    bool publish(UINT id){
+        if(!SetClipboardData(id,handle))return false;
+        handle=nullptr;
+        return true;
     }
 };
-// Retain the exact gain map JPEG alongside an interoperable SDR bitmap.
-extern "C" bool sy_copy_win(const uint8_t* buf,size_t n,const uint8_t *rgba,UINT w,UINT h){
-    Board cb;if(!cb.ready||!EmptyClipboard())return false;
-    if(!rgba){
+extern "C" bool sy_copy_win(const uint8_t* buf,size_t n,const uint8_t *dib,size_t dibLen){
+    if(!dib){
         int len=MultiByteToWideChar(CP_UTF8,0,(LPCSTR)buf,int(n),nullptr,0);
         std::wstring wide(len+1,0);MultiByteToWideChar(CP_UTF8,0,(LPCSTR)buf,int(n),wide.data(),len);
-        return cb.put(CF_UNICODETEXT,wide.data(),wide.size()*2);
+        Payload text(wide.data(),wide.size()*2);
+        Board cb;return text.handle&&cb.ready&&EmptyClipboard()&&text.publish(CF_UNICODETEXT);
     }
-    bool png=n>=4&&buf[0]==137;
-    bool jpeg=cb.put(RegisterClipboardFormatW(png?L"PNG":L"JPEG"),buf,n);
-    cb.put(RegisterClipboardFormatW(png?L"image/png":L"image/jpeg"),buf,n);
-    std::vector<uint8_t> dib(sizeof(BITMAPINFOHEADER)+size_t(w)*h*4);
-    BITMAPINFOHEADER header{};
-    header.biSize=sizeof(header);header.biPlanes=1;header.biBitCount=32;header.biWidth=w;header.biHeight=h;
-    memcpy(dib.data(),&header,sizeof(header));
-    for(UINT y=0;y<h;y++){
-        auto row=dib.data()+sizeof(header)+size_t(h-1-y)*w*4;
-        for(UINT x=0;x<w;x++,rgba+=4,row+=4){
-            row[0]=rgba[2];row[1]=rgba[1];row[2]=rgba[0];row[3]=255;
-        }
-    }
-    return cb.put(CF_DIB,dib.data(),dib.size())&&jpeg;
+    UINT png=RegisterClipboardFormatW(L"PNG"),mime=RegisterClipboardFormatW(L"image/png");
+    Payload data(buf,n),alias(buf,n),bitmap(dib,dibLen);
+    if(!png||!mime||!data.handle||!alias.handle||!bitmap.handle)return false;
+    Board cb;
+    if(!cb.ready||!EmptyClipboard()||!data.publish(png))return false;
+    alias.publish(mime);
+    return bitmap.publish(CF_DIB);
 }
-extern "C" size_t sy_paste(uint8_t* dst,size_t cap){
+using Allocate=uint8_t*(*)(void*,size_t);
+extern "C" size_t sy_paste(void *context,Allocate allocate){
     Board cb;if(!cb.ready)return 0;
-    for(auto fmt:{L"JPEG",L"image/jpeg",L"PNG",L"image/png"}){
+    for(auto fmt:{L"PNG",L"image/png",L"JPEG",L"image/jpeg"}){
         auto obj=GetClipboardData(RegisterClipboardFormatW(fmt));
         if(!obj)continue;
         size_t n=GlobalSize(obj);
-        if(dst&&n<=cap){
-            auto mem=GlobalLock(obj);if(!mem)return 0;
-            memcpy(dst,mem,n);GlobalUnlock(obj);
-        }
-        return n;
+        if(!n)continue;
+        auto mem=GlobalLock(obj);if(!mem)continue;
+        auto dst=allocate(context,n);
+        if(dst)memcpy(dst,mem,n);
+        GlobalUnlock(obj);
+        return dst?n:0;
     }
     auto bitmap=GetClipboardData(CF_DIB);
     if(!bitmap)return 0;
     auto len=GlobalSize(bitmap);
     if(len<sizeof(BITMAPINFOHEADER)||len>512u*1024u*1024u)return 0;
     size_t total=sizeof(BITMAPFILEHEADER)+len;
-    if(!dst||cap<total)return total;
     auto data=static_cast<const BITMAPINFOHEADER*>(GlobalLock(bitmap));
     if(!data)return 0;
     BITMAPINFOHEADER info=*data;
@@ -103,8 +104,9 @@ extern "C" size_t sy_paste(uint8_t* dst,size_t cap){
     const size_t offset=sizeof(header)+size_t(info.biSize)+size_t(colors)*4+masks;
     if(offset>total||info.biSize<40){GlobalUnlock(bitmap);return 0;}
     header.bfOffBits=DWORD(offset);
-    memcpy(dst,&header,sizeof(header));memcpy(dst+sizeof(header),data,len);
-    GlobalUnlock(bitmap);return total;
+    auto dst=allocate(context,total);
+    if(dst){memcpy(dst,&header,sizeof(header));memcpy(dst+sizeof(header),data,len);}
+    GlobalUnlock(bitmap);return dst?total:0;
 }
 extern "C" bool sy_ocr(const uint8_t* p,uint32_t w,uint32_t h,char *dst,size_t cap){
     try{
@@ -297,15 +299,15 @@ extern "C" void sy_language(uint8_t *dst,int n){
 }
 
 // Only run in an empty, noninteractive test session. Never touch the user's desktop.
-extern "C" size_t sy_test_board(const uint8_t *data,size_t n,const uint8_t *rgba,UINT w,UINT h,uint8_t *out,size_t cap){
+extern "C" size_t sy_test_board(const uint8_t *data,size_t n,const uint8_t *dib,size_t dibLen,void *context,Allocate allocate){
  DWORD session=1,used=0;
  USEROBJECTFLAGS flags{};
  if(!ProcessIdToSessionId(GetCurrentProcessId(),&session)||session!=0||
     !GetUserObjectInformationW(GetProcessWindowStation(),UOI_FLAGS,&flags,sizeof(flags),&used)||
     (flags.dwFlags&WSF_VISIBLE)||CountClipboardFormats()!=0)return 0;
- if(!sy_copy_win(data,n,rgba,w,h))return 0;
+ if(!sy_copy_win(data,n,dib,dibLen))return 0;
  DWORD sequence=GetClipboardSequenceNumber();
- auto count=sy_paste(out,cap);
+ auto count=sy_paste(context,allocate);
  Board cb;
  if(cb.ready&&GetClipboardSequenceNumber()==sequence)EmptyClipboard();
  return count;

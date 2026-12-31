@@ -246,6 +246,7 @@ src/controls.rs
 src/desktop.rs
 src/dx.rs
 src/editor.rs
+src/editor/filter.rs
 src/live.rs
 src/locale.rs
 src/main.rs
@@ -270,10 +271,12 @@ src/native/video_gpu.hlsl
 src/native/win_display.cpp
 src/native/win_ink.cpp
 src/palette.rs
+src/palette/actions.rs
 src/panorama.rs
 src/picker.rs
 src/pin.rs
 src/platform.rs
+src/png_output.rs
 src/reader_process.rs
 src/recognition.rs
 src/scene.rs
@@ -281,6 +284,9 @@ src/settings.rs
 src/shell.rs
 src/stitch.rs
 src/studio.rs
+src/studio/capture.rs
+src/studio/output.rs
+src/studio/shortcuts.rs
 src/translations.psv
 src/updates.rs
 src/workspace.rs

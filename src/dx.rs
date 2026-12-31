@@ -5,7 +5,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Condvar, LazyLock, Mutex};
 
-use crate::scene::Scene;
+use crate::{
+    desktop::Screen,
+    scene::{Area, Scene},
+};
 use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONULL, MonitorFromPoint};
 use windows::Win32::UI::WindowsAndMessaging::{CURSOR_SHOWING, CURSORINFO, GetCursorInfo};
 use windows::Win32::{
@@ -61,12 +64,13 @@ pub fn prepare(id: u32) {
         }
     });
 }
-pub fn capture(id: u32, cursor: bool) -> Option<Scene> {
+pub fn capture(screen: Screen, cursor: bool, area: Area) -> Option<Scene> {
+    let id = screen.id;
     // Hold the lock only to transfer ownership, so separate monitors can run concurrently.
     let cached = SESSIONS.lock().unwrap().remove(&id);
     let mut session = cached.or_else(|| Session::open(id, cursor).ok().flatten())?;
     // Dropping an invalid session also releases its duplication before a new session retries.
-    let image = session.capture(id, cursor).ok()??;
+    let image = session.capture(screen, cursor, area).ok()??;
     SESSIONS.lock().unwrap().insert(id, session);
     Some(image)
 }
@@ -147,7 +151,8 @@ impl Session {
         Ok(None)
     }
 
-    fn capture(&mut self, id: u32, cursor: bool) -> Result<Option<Scene>> {
+    fn capture(&mut self, screen: Screen, cursor: bool, area: Area) -> Result<Option<Scene>> {
+        let id = screen.id;
         let scale = if let Some(white) = &mut self.white {
             // The SDR white setting can change between captures.
             let status = unsafe { DisplayConfigGetDeviceInfo(&mut white.header) };
@@ -165,7 +170,7 @@ impl Session {
             self.duplicate_without_cursor(id)?
         };
         let Some(desc) = desc else { return Ok(None) };
-        let image = self.read_staging(desc, scale)?;
+        let image = self.read_staging(desc, scale, screen, area)?;
         // Some drivers initially return an empty duplication texture. Retry once
         // only for an entirely black first frame, never for a normal desktop.
         if first_frame
@@ -174,7 +179,7 @@ impl Session {
                 .is_some_and(|i| i.pixels.iter().all(|p| *p == [0.0; 3]))
             && let Ok(Some(next)) = self.capture_with_system_cursor(false)
         {
-            return self.read_staging(next, scale);
+            return self.read_staging(next, scale, screen, area);
         }
         Ok(image)
     }
@@ -227,7 +232,16 @@ impl Session {
         copied
     }
 
-    fn read_staging(&self, desc: D3D11_TEXTURE2D_DESC, scale: f32) -> Result<Option<Scene>> {
+    fn read_staging(
+        &self,
+        desc: D3D11_TEXTURE2D_DESC,
+        scale: f32,
+        screen: Screen,
+        area: Area,
+    ) -> Result<Option<Scene>> {
+        if (desc.Width, desc.Height) != (screen.w, screen.h) {
+            return Ok(None);
+        }
         let texture = self.staging.as_ref().unwrap();
         let mut map = D3D11_MAPPED_SUBRESOURCE::default();
         unsafe {
@@ -239,7 +253,7 @@ impl Session {
         let image = if !map.pData.is_null() && stride >= desc.Width as usize * 8 {
             // SAFETY: the staging texture stays mapped until all processing threads join.
             let bytes = unsafe { std::slice::from_raw_parts(map.pData.cast::<u8>(), len) };
-            Scene::from_fp16(desc.Width, desc.Height, stride, bytes, scale).ok()
+            Scene::from_fp16(area, stride, bytes, scale).ok()
         } else {
             None
         };
@@ -587,7 +601,7 @@ impl RegionStream {
             || height < h
             || width > w + 1
             || height > h + 1
-            || (hdr && (width % 2 != 0 || height % 2 != 0))
+            || (hdr && (!width.is_multiple_of(2) || !height.is_multiple_of(2)))
         {
             return false;
         }

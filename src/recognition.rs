@@ -13,13 +13,51 @@ use std::{
     sync::{Arc, Mutex, OnceLock, mpsc},
     time::{Duration, Instant},
 };
-#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+// Keep the old TOML keys on disk so that a rollback reads the same profile.
+#[derive(Default, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(from = "OcrFlags", into = "OcrFlags")]
+pub enum OcrMode {
+    Automatic,
+    #[default]
+    System,
+    Local,
+    External,
+}
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct OcrFlags {
+    local: bool,
+    external: bool,
+    automatic: bool,
+}
+impl From<OcrFlags> for OcrMode {
+    fn from(flags: OcrFlags) -> Self {
+        if flags.external {
+            Self::External
+        } else if flags.automatic {
+            Self::Automatic
+        } else if flags.local {
+            Self::Local
+        } else {
+            Self::System
+        }
+    }
+}
+impl From<OcrMode> for OcrFlags {
+    fn from(mode: OcrMode) -> Self {
+        Self {
+            automatic: mode == OcrMode::Automatic,
+            local: mode == OcrMode::Local,
+            external: mode == OcrMode::External,
+        }
+    }
+}
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct OcrConfig {
-    pub local: bool,
+    #[serde(flatten)]
+    pub mode: OcrMode,
     pub directory: PathBuf,
-    pub external: bool,
-    pub automatic: bool,
     pub executable: String,
     pub weights: String,
 }
@@ -133,115 +171,120 @@ pub fn plain(lines: &[Line]) -> String {
         .join("\n")
 }
 pub fn read(src: &Scene, cfg: &OcrConfig) -> Result<Vec<Line>, String> {
-    if cfg.external {
-        return crate::reader_process::read(src, cfg);
+    match cfg.mode {
+        OcrMode::External => crate::reader_process::read(src, cfg),
+        OcrMode::System => system(src),
+        OcrMode::Local => local(src, cfg),
+        OcrMode::Automatic => match system(src) {
+            Err(_) if cfg.installed() => local(src, cfg),
+            result => result,
+        },
     }
-    if cfg.automatic {
-        let mut native = cfg.clone();
-        native.automatic = false;
-        native.local = false;
-        let result = read(src, &native);
-        if result.is_ok() || !cfg.installed() {
-            return result;
-        }
-        native.local = true;
-        return read(src, &native);
+}
+
+fn local(src: &Scene, cfg: &OcrConfig) -> Result<Vec<Line>, String> {
+    static MODEL: OnceLock<Mutex<Option<(PathBuf, pure_onnx_ocr::OcrEngine)>>> = OnceLock::new();
+    let dir = cfg.dir();
+    if !cfg.installed() {
+        return Err("请先在偏好设置中下载或选择离线模型".into());
     }
-    let lines: Vec<Line> = if cfg.local {
-        static MODEL: OnceLock<Mutex<Option<(PathBuf, pure_onnx_ocr::OcrEngine)>>> =
-            OnceLock::new();
-        let dir = cfg.dir();
-        if !cfg.installed() {
-            return Err("请先在偏好设置中下载或选择离线模型".into());
-        }
-        let mut current = MODEL
-            .get_or_init(|| Mutex::new(None))
-            .lock()
-            .map_err(|_| "识别引擎未就绪")?;
-        if current.as_ref().is_none_or(|v| v.0 != dir) {
-            let engine = OcrEngineBuilder::new()
-                .det_model_dir(dir.join("det"))
-                .rec_model_dir(dir.join("rec"))
-                .inference_threads(3)
-                .build()
-                .map_err(|e| e.to_string())?;
-            *current = Some((dir, engine))
-        }
-        let img = image::RgbaImage::from_raw(src.w, src.h, src.rgba()).ok_or("图片为空")?;
-        current
-            .as_ref()
-            .unwrap()
-            .1
-            .run_from_image(&image::DynamicImage::ImageRgba8(img))
-            .map_err(|e| e.to_string())?
-            .into_iter()
-            .filter_map(|item| {
-                if item.text.trim().is_empty() {
-                    return None;
-                }
-                let (mut x, mut y, mut u, mut v) = (src.w as f32, src.h as f32, 0f32, 0f32);
-                for p in &item.bounding_box.exterior().0 {
-                    x = x.min(p.x as f32);
-                    y = y.min(p.y as f32);
-                    u = u.max(p.x as f32);
-                    v = v.max(p.y as f32);
-                }
-                Some(Line {
-                    area: Rect::new(x, y, u - x, v - y),
-                    text: item.text,
-                })
+    let mut current = MODEL
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+        .map_err(|_| "识别引擎未就绪")?;
+    if current.as_ref().is_none_or(|v| v.0 != dir) {
+        let engine = OcrEngineBuilder::new()
+            .det_model_dir(dir.join("det"))
+            .rec_model_dir(dir.join("rec"))
+            .inference_threads(3)
+            .build()
+            .map_err(|e| e.to_string())?;
+        *current = Some((dir, engine))
+    }
+    let img = image::RgbaImage::from_raw(src.w, src.h, src.rgba()).ok_or("图片为空")?;
+    let lines = current
+        .as_ref()
+        .unwrap()
+        .1
+        .run_from_image(&image::DynamicImage::ImageRgba8(img))
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .filter_map(|item| {
+            if item.text.trim().is_empty() {
+                return None;
+            }
+            let (mut x, mut y, mut u, mut v) = (src.w as f32, src.h as f32, 0f32, 0f32);
+            for p in &item.bounding_box.exterior().0 {
+                x = x.min(p.x as f32);
+                y = y.min(p.y as f32);
+                u = u.max(p.x as f32);
+                v = v.max(p.y as f32);
+            }
+            Some(Line {
+                area: Rect::new(x, y, u - x, v - y),
+                text: item.text,
             })
-            .collect()
+        })
+        .collect();
+    nonempty(lines)
+}
+
+fn system(src: &Scene) -> Result<Vec<Line>, String> {
+    let factor = if cfg!(windows) {
+        (3500. / src.w.max(src.h) as f32).min(1.)
     } else {
-        let factor = if cfg!(windows) {
-            (3500. / src.w.max(src.h) as f32).min(1.)
-        } else {
-            1.
-        };
-        let small;
-        let img = if factor < 1. {
-            let (w, h) = (
-                (src.w as f32 * factor).max(1.) as u32,
-                (src.h as f32 * factor).max(1.) as u32,
-            );
-            let pixels = (0..w * h)
-                .map(|i| {
-                    src.pixels[(((i / w) as f32 / factor) as usize) * src.w as usize
-                        + ((i % w) as f32 / factor) as usize]
-                })
-                .collect();
-            small = Scene { w, h, pixels };
-            &small
-        } else {
-            src
-        };
-        desktop::ocr(img)?
-            .lines()
-            .filter_map(|line| {
-                let (numbers, text) = line.split_once('\t')?;
-                let [x, y, w, h]: [f32; 4] = numbers
-                    .split(',')
-                    .filter_map(|v| v.parse::<f32>().ok())
-                    .collect::<Vec<_>>()
-                    .try_into()
-                    .ok()?;
-                Some(Line {
-                    area: Rect::new(x / factor, y / factor, w / factor, h / factor),
-                    text: text.to_owned(),
-                })
-            })
-            .collect()
+        1.
     };
+    let small;
+    let img = if factor < 1. {
+        let (w, h) = (
+            (src.w as f32 * factor).max(1.) as u32,
+            (src.h as f32 * factor).max(1.) as u32,
+        );
+        let pixels = (0..w * h)
+            .map(|i| {
+                src.pixels[(((i / w) as f32 / factor) as usize) * src.w as usize
+                    + ((i % w) as f32 / factor) as usize]
+            })
+            .collect();
+        small = Scene { w, h, pixels };
+        &small
+    } else {
+        src
+    };
+    let lines = desktop::ocr(img)?
+        .lines()
+        .filter_map(|line| {
+            let (numbers, text) = line.split_once('\t')?;
+            let [x, y, w, h]: [f32; 4] = numbers
+                .split(',')
+                .filter_map(|v| v.parse::<f32>().ok())
+                .collect::<Vec<_>>()
+                .try_into()
+                .ok()?;
+            Some(Line {
+                area: Rect::new(x / factor, y / factor, w / factor, h / factor),
+                text: text.to_owned(),
+            })
+        })
+        .collect();
+    nonempty(lines)
+}
+fn nonempty(lines: Vec<Line>) -> Result<Vec<Line>, String> {
     if lines.is_empty() {
         Err("没有识别到文字".into())
     } else {
         Ok(lines)
     }
 }
+struct PendingRead {
+    area: Area,
+    result: mpsc::Receiver<Result<Vec<Line>, String>>,
+}
 #[derive(Default)]
 pub struct Selection {
     requested: Option<Area>,
-    pending: Option<mpsc::Receiver<Result<Vec<Line>, String>>>,
+    pending: Option<PendingRead>,
     lines: Vec<Line>,
     pub active: bool,
     from: Option<usize>,
@@ -286,33 +329,52 @@ impl Selection {
         p: Option<(f32, f32)>,
     ) -> Option<String> {
         let (zoom, offset) = transform;
-        if self.requested != Some(area) {
+        let changed = self.requested != Some(area);
+        if changed {
             self.requested = Some(area);
             self.lines.clear();
             self.from = None;
             self.end = None;
+            self.last = None;
             self.info = "正在识别…".into();
-            let (tx, rx) = mpsc::sync_channel(1);
-            let base = base.clone();
+        }
+        let mut start = changed && self.pending.is_none();
+        if let Some(active) = &self.pending {
+            let result = match active.result.try_recv() {
+                Ok(value) => Some(value),
+                Err(mpsc::TryRecvError::Disconnected) => Some(Err("识别未完成".into())),
+                Err(mpsc::TryRecvError::Empty) => None,
+            };
+            if let Some(result) = result {
+                // While a model is running, only retain the latest requested area.
+                start = active.area != area;
+                self.pending = None;
+                if !start {
+                    match result {
+                        Ok(lines) => {
+                            self.info = format!("{} 行", lines.len());
+                            self.lines = lines;
+                        }
+                        Err(msg) => self.info = msg,
+                    }
+                }
+            }
+        }
+        if start {
+            let (tx, result) = mpsc::sync_channel(1);
+            let base = Arc::clone(base);
             let config = cfg.clone();
             let wake = ui.waker();
-            self.pending = Some(rx);
+            self.pending = Some(PendingRead { area, result });
             std::thread::spawn(move || {
-                let _ = tx.send(base.crop(area).and_then(|part| read(&part, &config)));
-                wake.wake()
+                let value = if area == Area::all(base.w, base.h) {
+                    read(&base, &config)
+                } else {
+                    base.crop(area).and_then(|part| read(&part, &config))
+                };
+                let _ = tx.send(value);
+                wake.wake();
             });
-        }
-        if let Some(rx) = &self.pending
-            && let Ok(result) = rx.try_recv()
-        {
-            self.pending = None;
-            match result {
-                Ok(lines) => {
-                    self.info = format!("{} 行", lines.len());
-                    self.lines = lines
-                }
-                Err(msg) => self.info = msg,
-            }
         }
         self.pointer = p.and_then(|pt| {
             self.lines
@@ -460,5 +522,25 @@ impl Selection {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn ocr_profile_remains_compatible() {
+    for (options, mode) in [
+        ("", OcrMode::System),
+        ("local = true", OcrMode::Local),
+        ("automatic = true\nlocal = true", OcrMode::Automatic),
+        ("external = true\nautomatic = true", OcrMode::External),
+    ] {
+        let cfg: OcrConfig = toml::from_str(options).unwrap();
+        assert_eq!(cfg.mode, mode);
+        let stored = toml::to_string(&cfg).unwrap();
+        assert_eq!(toml::from_str::<OcrConfig>(&stored).unwrap(), cfg);
+        assert!(
+            stored.contains("local = ")
+                && stored.contains("external = ")
+                && stored.contains("automatic = ")
+        );
     }
 }

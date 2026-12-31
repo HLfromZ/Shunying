@@ -12,12 +12,12 @@ const MENU_H: f32 = 282.;
 pub fn popup() -> Window {
     Window::named("print-options")
 }
-pub type History = (crate::archive::Pending, Vec<u8>);
+use crate::archive::Pending;
 pub struct Request {
     pub data: Arc<Scene>,
     pub surface: Surface,
     pub origin: Option<(Screen, Area)>,
-    pub history: Option<History>,
+    pub history: Option<Pending>,
 }
 impl Request {
     pub fn external(data: Scene, surface: Surface) -> Self {
@@ -67,7 +67,7 @@ fn fit(s: Screen, w: u32, h: u32) -> f32 {
 }
 pub struct Pin {
     area: Area,
-    history: Option<History>,
+    history: Option<Pending>,
     pub id: Window,
     pub data: Arc<Scene>,
     pub pass: bool,
@@ -78,6 +78,7 @@ pub struct Pin {
     factor: f32,
     fit: f32,
     opacity: f32,
+    shown: Option<([f32; 6], f32, bool)>,
     x: f32,
     y: f32,
     resize: bool,
@@ -122,6 +123,7 @@ impl Pin {
             factor: if anchored { 1. } else { fit },
             fit,
             opacity: 1.,
+            shown: None,
             x: 0.,
             y: 0.,
             resize: false,
@@ -141,6 +143,7 @@ impl Pin {
         ui: &mut Ui<'_>,
         tag: u32,
         menu: &mut Option<Window>,
+        writer: &mut crate::archive::Writer,
     ) -> Option<Operation> {
         if let Some(s) = self.source.take() {
             unsafe extern "C" {
@@ -161,8 +164,8 @@ impl Pin {
                 "pin compositor={ok} screen={} rect={a:?}",
                 self.screen.id
             ));
-            if let Some((entry, bytes)) = self.history.take() {
-                entry.background(bytes)
+            if let Some(entry) = self.history.take() {
+                writer.pin(entry, Arc::clone(&self.data))
             }
             if !ok {
                 self.fallback = Some(self.data.rgba())
@@ -246,10 +249,18 @@ impl Pin {
         let fh = (h * s / (self.factor * self.data.h as f32)).clamp(0.001, 1.);
         self.x = self.x.clamp(0., 1. - fw);
         self.y = self.y.clamp(0., 1. - fh);
-        platform::viewport(&self.title, self.x, self.y, fw, fh);
-        platform::opacity(&self.title, self.opacity);
-        ui.set_click_through(self.pass);
-        desktop::pin_pass(&self.title, self.pass);
+        let viewport = [self.x, self.y, fw, fh, w, h];
+        if self.shown.is_none_or(|v| v.0 != viewport) {
+            platform::viewport(&self.title, self.x, self.y, fw, fh);
+        }
+        if self.shown.is_none_or(|v| v.1 != self.opacity) {
+            platform::opacity(&self.title, self.opacity)
+        }
+        if self.shown.is_none_or(|v| v.2 != self.pass) {
+            ui.set_click_through(self.pass);
+            desktop::pin_pass(&self.title, self.pass);
+        }
+        self.shown = Some((viewport, self.opacity, self.pass));
         ui.custom_area(tag, cpui::Sizing::FILL, cpui::Sizing::FILL);
         if ui.take_key(Key::Copy) {
             Some(Operation::Copy)

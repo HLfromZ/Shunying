@@ -18,6 +18,7 @@ mod panorama;
 mod picker;
 mod pin;
 mod platform;
+mod png_output;
 mod reader_process;
 mod recognition;
 mod scene;

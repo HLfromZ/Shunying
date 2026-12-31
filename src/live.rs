@@ -59,7 +59,7 @@ extern "C" fn wheel(ctx: *const c_void, x: f32, y: f32, d: f32) -> bool {
     let Ok(mut route) = unsafe { &*ctx.cast::<RefCell<Routing>>() }.try_borrow_mut() else {
         return false;
     };
-    if !route.slider || !(147.0..221.).contains(&x) || !(53.0..81.).contains(&y) {
+    if !route.slider || !crate::palette::over_slider(x, y) {
         return false;
     }
     route.scroll += d;
@@ -167,7 +167,7 @@ pub struct Ink {
     placed: Option<bool>,
     bar_height: f32,
     inbound: Option<Native>,
-    preview: Option<mpsc::Receiver<Scene>>,
+    preview: Option<mpsc::Receiver<Layer>>,
     last: Instant,
     pub suspended: bool,
     #[cfg(target_os = "macos")]
@@ -255,9 +255,9 @@ impl Ink {
             h - 218.
         };
         Rect::new(
-            (b.x + b.w * 0.5 - 328.).clamp(0., (w - 656.).max(0.)),
+            (b.x + b.w * 0.5 - Palette::WIDTH / 2.).clamp(0., (w - Palette::WIDTH).max(0.)),
             y.max(0.),
-            656.,
+            Palette::WIDTH,
             Palette::height(&self.ed),
         )
     }
@@ -325,7 +325,7 @@ impl Ink {
         if let Some(rx) = &self.preview {
             match rx.try_recv() {
                 Ok(frame) => {
-                    self.ed.layer.refresh(&frame);
+                    self.ed.layer.accept_preview(frame);
                     self.ed.touch();
                     self.preview = None;
                 }
@@ -338,9 +338,11 @@ impl Ink {
             let (tx, rx) = mpsc::sync_channel(1);
             let s = self.screen;
             let a = self.area;
+            let mut layer = self.ed.layer.clone();
             std::thread::spawn(move || {
-                if let Ok(f) = s.freeze(false).and_then(|img| img.crop(a)) {
-                    let _ = tx.send(f);
+                if let Ok(frame) = s.freeze_area(false, a) {
+                    layer.refresh_regions(a.w, a.h, |rect| frame.crop(rect).ok(), &mut Vec::new());
+                    let _ = tx.send(layer);
                 }
             });
             self.preview = Some(rx);
@@ -385,7 +387,7 @@ impl Ink {
             }
             if self.bar_height != Palette::height(&self.ed) {
                 self.bar_height = Palette::height(&self.ed);
-                ui.set_window_size(656., self.bar_height);
+                ui.set_window_size(Palette::WIDTH, self.bar_height);
                 ui.request_repaint()
             }
             if ui.take_key(cpui::Key::Escape) {

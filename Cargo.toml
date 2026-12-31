@@ -1,6 +1,6 @@
 [package]
 name = "shunying"
-version = "0.6.1"
+version = "0.7.0"
 license = "Apache-2.0"
 readme = "README.md"
 edition = "2024"
@@ -26,6 +26,7 @@ ultrahdr-rs = "=0.3.5"
 half = "2.7"
 bytemuck = "1"
 png = "0.18"
+zlib-rs = "=0.6.9"
 rayon = "1"
 toml = "0.8"
 serde = { version = "1", features = ["derive"] }

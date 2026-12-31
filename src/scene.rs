@@ -64,15 +64,15 @@ pub fn srgb(v: f32) -> u8 {
             .collect()
     })[(v.clamp(0., 1.) * 8192.).round() as usize]
 }
+fn pq_fraction(signal: f32) -> f32 {
+    let v = signal.powf(1. / 78.84375);
+    ((v - 0.8359375).max(0.) / ((2413. / 128.) - 18.6875 * v)).powf(16384. / 2610.)
+}
 pub(crate) fn inverse_pq(signal: f32) -> f32 {
     static TABLE: OnceLock<Vec<f32>> = OnceLock::new();
     TABLE.get_or_init(|| {
         (0..=4095)
-            .map(|i| {
-                let v = (i as f32 / 4095.).powf(1. / 78.84375);
-                ((v - 0.8359375).max(0.) / ((2413. / 128.) - 18.6875 * v)).powf(16384. / 2610.)
-                    * (10000. / 203.)
-            })
+            .map(|i| pq_fraction(i as f32 / 4095.) * (10000. / 203.))
             .collect()
     })[(signal.clamp(0., 1.) * 4095.).round() as usize]
 }
@@ -86,9 +86,7 @@ pub fn video_lut() -> &'static [f32] {
     TABLE.get_or_init(|| {
         (0..=u16::MAX)
             .map(|i| {
-                let v = f16::from_bits(i).to_f32().clamp(0., 1.).powf(1. / 78.84375);
-                let fraction = ((v - 0.8359375).max(0.) / ((2413.0 / 128.0) - 18.6875 * v))
-                    .powf(16384. / 2610.);
+                let fraction = pq_fraction(f16::from_bits(i).to_f32().clamp(0., 1.));
                 pq(fraction * 100.)
             })
             .collect()
@@ -104,6 +102,14 @@ pub(crate) fn pq_word(x: f32) -> u16 {
     });
     table[(x.clamp(0., 50.) * 0.02).sqrt().mul_add(65535., 0.5) as usize]
 }
+pub(crate) fn rec2020([r, g, b]: Pixel) -> Pixel {
+    [
+        r * 0.627404 + g * 0.329283 + b * 0.043313,
+        r * 0.069097 + g * 0.919540 + b * 0.011363,
+        r * 0.016391 + g * 0.088013 + b * 0.895596,
+    ]
+}
+
 pub(crate) fn to_srgb([r, g, b]: Pixel) -> Pixel {
     [
         1.660491 * r - 0.587641 * g - 0.072850 * b,
@@ -128,16 +134,15 @@ fn jpeg(
 }
 impl Scene {
     pub fn from_fp16(
-        w: u32,
-        h: u32,
+        Area { x, y, w, h }: Area,
         pitch: usize,
         bytes: &[u8],
         factor: f32,
     ) -> Result<Self, String> {
         if w == 0
             || h == 0
-            || pitch < w as usize * 8
-            || bytes.len() / pitch < h as usize
+            || pitch < (x as usize + w as usize) * 8
+            || bytes.len() / pitch < y as usize + h as usize
             || !factor.is_finite()
             || factor <= 0.
         {
@@ -156,9 +161,9 @@ impl Scene {
         let count = w as usize * h as usize;
         pixels.spare_capacity_mut()[..count]
             .par_chunks_mut(w as usize)
-            .zip(bytes.par_chunks_exact(pitch))
+            .zip(bytes.par_chunks_exact(pitch).skip(y as usize))
             .for_each(|(dst, src)| {
-                for (v, b) in dst.iter_mut().zip(src.as_chunks::<8>().0) {
+                for (v, b) in dst.iter_mut().zip(src[x as usize * 8..].as_chunks::<8>().0) {
                     let rgb = [0, 2, 4]
                         .map(|k| values[u16::from_le_bytes([b[k], b[k + 1]]) as usize] * factor);
                     #[cfg(target_os = "macos")]
@@ -166,7 +171,7 @@ impl Scene {
                     v.write(rgb);
                 }
             });
-        // pitch >= 8*w and the byte slice contains at least h complete rows.
+        // The pitch and length checks include the region offset.
         // Each parallel chunk initialized every element before this point.
         unsafe { pixels.set_len(count) }
         Ok(Self { w, h, pixels })
@@ -199,12 +204,8 @@ impl Scene {
                 if [r, g, b] == GAP {
                     return [0; 4];
                 }
-                [
-                    pq_word(r * 0.627404 + g * 0.329283 + b * 0.043313),
-                    pq_word(r * 0.069097 + g * 0.919540 + b * 0.011363),
-                    pq_word(r * 0.016391 + g * 0.088013 + b * 0.895596),
-                    65535,
-                ]
+                let [r, g, b] = rec2020([r, g, b]).map(pq_word);
+                [r, g, b, 65535]
             })
             .collect()
     }
@@ -230,6 +231,23 @@ impl Scene {
             }
         });
     }
+    #[cfg(any(windows, test))]
+    pub fn dib(&self) -> Vec<u8> {
+        let hdr = self.headroom() > 1.015;
+        let stride = self.w as usize * 4;
+        let mut bytes = vec![0; 40 + stride * self.h as usize];
+        bytes[..16].copy_from_slice(bytemuck::cast_slice(&[40u32, self.w, self.h, 0x00200001]));
+        bytes[40..]
+            .par_rchunks_exact_mut(stride)
+            .zip(self.pixels.par_chunks_exact(self.w as usize))
+            .for_each(|(row, src)| {
+                for (dst, &p) in row.chunks_exact_mut(4).zip(src) {
+                    let [r, g, b] = if p == GAP { [0; 3] } else { Self::base(p, hdr) };
+                    dst.copy_from_slice(&[b, g, r, 255]);
+                }
+            });
+        bytes
+    }
     pub fn rgba(&self) -> Vec<u8> {
         self.rgba_with_range(self.headroom() > 1.015)
     }
@@ -245,36 +263,6 @@ impl Scene {
             })
             .collect::<Vec<_>>()
             .into_flattened()
-    }
-    pub fn png(&self) -> Result<Vec<u8>, String> {
-        let mut data = vec![];
-        let hdr = self.headroom() > 1.015;
-        let mut encoder = png::Encoder::new(&mut data, self.w, self.h);
-        encoder.set_color(png::ColorType::Rgba);
-        encoder.set_depth(if hdr {
-            png::BitDepth::Sixteen
-        } else {
-            png::BitDepth::Eight
-        });
-        let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
-        if hdr {
-            writer
-                .write_chunk(png::chunk::ChunkType(*b"cICP"), &[9, 16, 0, 1])
-                .map_err(|e| e.to_string())?;
-            let mut pixels = self.pq_frame();
-            for pixel in pixels.as_flattened_mut() {
-                *pixel = pixel.to_be()
-            }
-            writer
-                .write_image_data(bytemuck::cast_slice(&pixels))
-                .map_err(|e| e.to_string())?;
-        } else {
-            writer
-                .write_image_data(&self.rgba())
-                .map_err(|e| e.to_string())?;
-        }
-        writer.finish().map_err(|e| e.to_string())?;
-        Ok(data)
     }
     pub fn encode(&self, quality: u8) -> Result<Vec<u8>, String> {
         if self.w > 65535 || self.h > 65535 {
@@ -351,13 +339,7 @@ impl Scene {
                 static SIGNAL: OnceLock<Vec<f32>> = OnceLock::new();
                 let inverse = SIGNAL.get_or_init(|| {
                     (0..=65535)
-                        .map(|i| {
-                            let v = (i as f32 / 65535.).powf(1. / 78.84375);
-                            ((v - 0.8359375).max(0.) / ((2413.0 / 128.0) - 18.6875 * v))
-                                .powf(16384. / 2610.)
-                                * 10000.
-                                / 203.
-                        })
+                        .map(|i| pq_fraction(i as f32 / 65535.) * 10000. / 203.)
                         .collect()
                 });
                 let pixels = words
@@ -406,15 +388,20 @@ impl Scene {
             if info.backward_direction {
                 return Err("暂不支持以 HDR 为底图的 JPEG".into());
             }
+            let map: [[f64; 256]; 3] = std::array::from_fn(|c| {
+                std::array::from_fn(|v| {
+                    let f = (v as f64 / 255.).powf(1. / info.gamma[c]);
+                    let log =
+                        info.gain_map_min[c] + f * (info.gain_map_max[c] - info.gain_map_min[c]);
+                    log.exp2()
+                })
+            });
             pixels.par_iter_mut().enumerate().for_each(|(i, p)| {
                 let x = (i as u64 % w as u64 * g.width() as u64 / w as u64) as u32;
                 let y = (i as u64 / w as u64 * g.height() as u64 / h as u64) as u32;
                 let sample = g.get_pixel(x, y);
                 for c in 0..3 {
-                    let f = (sample[c] as f64 / 255.).powf(1. / info.gamma[c]);
-                    let log =
-                        info.gain_map_min[c] + f * (info.gain_map_max[c] - info.gain_map_min[c]);
-                    p[c] = ((p[c] as f64 + info.base_offset[c]) * log.exp2()
+                    p[c] = ((p[c] as f64 + info.base_offset[c]) * map[c][sample[c] as usize]
                         - info.alternate_offset[c]) as f32;
                 }
             });
@@ -499,4 +486,40 @@ fn unvisited_pixels_survive_both_png_modes() {
         assert!((jpg.pixels[90][0] - 1.).abs() < 0.03);
         assert_eq!(png.headroom() > 1.5, hdr);
     }
+}
+
+#[test]
+fn dib_matches_sdr_with_bottom_up_rows() {
+    let mut s = Scene::chart();
+    s.pixels[0] = [1., 0., 0.];
+    let bytes = s.dib();
+    for (row, source) in bytes[40..]
+        .chunks_exact(s.w as usize * 4)
+        .rev()
+        .zip(s.rgba().chunks_exact(s.w as usize * 4))
+    {
+        for (b, p) in row.chunks_exact(4).zip(source.chunks_exact(4)) {
+            assert_eq!(b, [p[2], p[1], p[0], 255]);
+        }
+    }
+}
+
+#[test]
+fn fp16_subregion_matches_full_decode_with_padding() {
+    let mut raw = vec![0; 40 * 6];
+    for (i, b) in raw.chunks_exact_mut(2).enumerate() {
+        b.copy_from_slice(&f16::from_f32(i as f32 / 45.).to_bits().to_le_bytes());
+    }
+    let area = Area {
+        x: 1,
+        y: 2,
+        w: 3,
+        h: 4,
+    };
+    let full = Scene::from_fp16(Area::all(4, 6), 40, &raw, 1.).unwrap();
+    assert_eq!(
+        Scene::from_fp16(area, 40, &raw, 1.).unwrap().pixels,
+        full.crop(area).unwrap().pixels
+    );
+    assert!(Scene::from_fp16(area, 40, &raw[..239], 1.).is_err());
 }
