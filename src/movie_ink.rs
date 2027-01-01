@@ -98,7 +98,7 @@ fn mix_linear(frame: &mut [u8], plane: &Plane, w: usize, h: usize, hdr: bool) {
             .skip(top)
             .zip(plane.pixels.par_chunks_exact(a.w as usize))
             .for_each(|(row, src)| {
-                for (pixel, ink) in row[4 * left..].chunks_exact_mut(4).zip(src) {
+                for (pixel, ink) in row[4 * left..].as_chunks_mut::<4>().0.iter_mut().zip(src) {
                     if ink[3] == 0. {
                         continue;
                     }
