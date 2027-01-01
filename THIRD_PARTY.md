@@ -18,36 +18,38 @@ System frameworks, FFmpeg, focr and OCR weights are external. See [NOTICE](NOTIC
 | [accesskit_windows-0.35.3](https://crates.io/crates/accesskit_windows/0.35.3) | Windows | MIT OR Apache-2.0 | [Apache-2.0](licenses/reference-Apache-2.0.txt) · [basis](https://docs.rs/crate/accesskit_windows/0.35.3/source/Cargo.toml) |
 | [accesskit_winit-0.34.3](https://crates.io/crates/accesskit_winit/0.34.3) | macOS, Windows | Apache-2.0 | [Apache-2.0](licenses/reference-Apache-2.0.txt) · [basis](https://docs.rs/crate/accesskit_winit/0.34.3/source/Cargo.toml) |
 | [adler2-2.0.1](https://crates.io/crates/adler2/2.0.1) | macOS, Windows | 0BSD OR MIT OR Apache-2.0 | [LICENSE-0BSD](licenses/861399f8c21c042b.txt) · [LICENSE-APACHE](licenses/8ada45cd9f843acf.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [archmage-0.9.16](https://crates.io/crates/archmage/0.9.16) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/53ea932a868f6b0e.txt) · [LICENSE-MIT](licenses/ea17bff5189bc1a3.txt) |
-| [archmage-macros-0.9.16](https://crates.io/crates/archmage-macros/0.9.16) | macOS, Windows | MIT OR Apache-2.0 | [Apache-2.0](licenses/reference-Apache-2.0.txt) · [basis](https://docs.rs/crate/archmage-macros/0.9.16/source/Cargo.toml) |
-| [autocfg-1.5.1](https://crates.io/crates/autocfg/1.5.1) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/27995d58ad5c1145.txt) |
+| [adler32furious-0.1.3](https://crates.io/crates/adler32furious/0.1.3) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/c6596eb7be8581c1.txt) · [LICENSE-MIT](licenses/3f4bdfb84e8b969f.txt) |
+| [archmage-0.9.33](https://crates.io/crates/archmage/0.9.33) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/53ea932a868f6b0e.txt) · [LICENSE-MIT](licenses/ea17bff5189bc1a3.txt) |
+| [archmage-macros-0.9.33](https://crates.io/crates/archmage-macros/0.9.33) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/53ea932a868f6b0e.txt) · [LICENSE-MIT](licenses/ea17bff5189bc1a3.txt) |
+| [autocfg-1.5.2](https://crates.io/crates/autocfg/1.5.2) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/27995d58ad5c1145.txt) |
 | [bitflags-1.3.2](https://crates.io/crates/bitflags/1.3.2) | macOS | MIT/Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/6485b8ed310d3f03.txt) |
-| [bitflags-2.13.2](https://crates.io/crates/bitflags/2.13.2) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/6485b8ed310d3f03.txt) |
-| [block-buffer-0.10.4](https://crates.io/crates/block-buffer/0.10.4) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/d5c22aa3118d240e.txt) |
+| [bitflags-2.13.4](https://crates.io/crates/bitflags/2.13.4) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/6485b8ed310d3f03.txt) |
+| [block-buffer-0.12.3](https://crates.io/crates/block-buffer/0.12.3) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/98181e7249d0c017.txt) |
 | [block2-0.5.1](https://crates.io/crates/block2/0.5.1) | macOS | MIT | [MIT](licenses/objc2-MIT.txt) · [basis](https://github.com/madsmtm/objc2/blob/4fc083f1c6d6784577e38b0ee8dbd344481e2fd2/LICENSE.txt) · [workspace](licenses/objc2-LICENSE.md) |
 | [block2-0.6.2](https://crates.io/crates/block2/0.6.2) | macOS | MIT | [MIT](licenses/objc2-MIT.txt) · [basis](https://github.com/madsmtm/objc2/blob/4fc083f1c6d6784577e38b0ee8dbd344481e2fd2/LICENSE.txt) · [workspace](licenses/objc2-LICENSE.md) |
 | [bytemuck-1.25.2](https://crates.io/crates/bytemuck/1.25.2) | macOS, Windows | Zlib OR Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/e3ba223bb1423f0a.txt) · [LICENSE-MIT](licenses/9df9ba60a11af705.txt) · [LICENSE-ZLIB](licenses/84b34dd7608f7fb9.txt) |
 | [bytemuck_derive-1.12.1](https://crates.io/crates/bytemuck_derive/1.12.1) | macOS, Windows | Zlib OR Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/e3ba223bb1423f0a.txt) · [LICENSE-MIT](licenses/9df9ba60a11af705.txt) · [LICENSE-ZLIB](licenses/84b34dd7608f7fb9.txt) |
 | [byteorder-lite-0.1.0](https://crates.io/crates/byteorder-lite/0.1.0) | macOS, Windows | Unlicense OR MIT | [LICENSE-MIT](licenses/0f96a83840e146e4.txt) · [UNLICENSE](licenses/7e12e5df4bae12cb.txt) |
-| [cc-1.13.0](https://crates.io/crates/cc/1.13.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/378f5840b258e277.txt) |
+| [cc-1.17.0](https://crates.io/crates/cc/1.17.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/378f5840b258e277.txt) |
 | [cfg-if-1.0.5](https://crates.io/crates/cfg-if/1.0.5) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/378f5840b258e277.txt) |
 | [cfg_aliases-0.2.2](https://crates.io/crates/cfg_aliases/0.2.2) | macOS, Windows | MIT | [LICENSE](licenses/31b94860253d8ec7.txt) · [NOTICES.md](licenses/1e2b7ade3fb22813.txt) |
+| [const-oid-0.10.3](https://crates.io/crates/const-oid/0.10.3) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/73b9dc2e79c73089.txt) |
 | [core-foundation-0.9.4](https://crates.io/crates/core-foundation/0.9.4) | macOS | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/62065228e42caebc.txt) |
 | [core-foundation-sys-0.8.7](https://crates.io/crates/core-foundation-sys/0.8.7) | macOS | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/62065228e42caebc.txt) |
 | [core-graphics-0.23.2](https://crates.io/crates/core-graphics/0.23.2) | macOS | MIT OR Apache-2.0 | [COPYRIGHT](licenses/ec82b96487e9e778.txt) · [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/62065228e42caebc.txt) |
 | [core-graphics-types-0.1.3](https://crates.io/crates/core-graphics-types/0.1.3) | macOS | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/62065228e42caebc.txt) |
-| [cpufeatures-0.2.17](https://crates.io/crates/cpufeatures/0.2.17) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/ae9baa7beea91027.txt) |
-| [cpui-0.2.0](https://crates.io/crates/cpui/0.2.0) | macOS, Windows | Apache-2.0 | [LICENSE](licenses/89a9cb2b03db7fb1.txt) · [NOTICE](licenses/41bfbf2e6d557a3b.txt) |
-| [cpui-icons-0.2.0](https://crates.io/crates/cpui-icons/0.2.0) | macOS, Windows | Apache-2.0 | [LICENSE](licenses/89a9cb2b03db7fb1.txt) · [NOTICE](licenses/41bfbf2e6d557a3b.txt) |
-| [cpui-render-0.2.0](https://crates.io/crates/cpui-render/0.2.0) | macOS, Windows | Apache-2.0 | [LICENSE](licenses/89a9cb2b03db7fb1.txt) · [NOTICE](licenses/41bfbf2e6d557a3b.txt) |
+| [cpufeatures-0.3.2](https://crates.io/crates/cpufeatures/0.3.2) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/73b9dc2e79c73089.txt) |
+| [cpui-0.5.0](https://crates.io/crates/cpui/0.5.0) | macOS, Windows | Apache-2.0 | [LICENSE](licenses/89a9cb2b03db7fb1.txt) · [NOTICE](licenses/41bfbf2e6d557a3b.txt) |
+| [cpui-icons-0.5.0](https://crates.io/crates/cpui-icons/0.5.0) | macOS, Windows | Apache-2.0 | [LICENSE](licenses/89a9cb2b03db7fb1.txt) · [NOTICE](licenses/41bfbf2e6d557a3b.txt) |
+| [cpui-render-0.5.0](https://crates.io/crates/cpui-render/0.5.0) | macOS, Windows | Apache-2.0 | [LICENSE](licenses/89a9cb2b03db7fb1.txt) · [NOTICE](licenses/41bfbf2e6d557a3b.txt) |
 | [crc32fast-1.5.6](https://crates.io/crates/crc32fast/1.5.6) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/c6596eb7be8581c1.txt) · [LICENSE-MIT](licenses/61d383b05b87d78f.txt) |
 | [crossbeam-channel-0.5.17](https://crates.io/crates/crossbeam-channel/0.5.17) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/5734ed989dfca1f6.txt) · [LICENSE-THIRD-PARTY](licenses/b16db96b93b1d7cf.txt) |
 | [crossbeam-deque-0.8.8](https://crates.io/crates/crossbeam-deque/0.8.8) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/5734ed989dfca1f6.txt) |
 | [crossbeam-epoch-0.9.21](https://crates.io/crates/crossbeam-epoch/0.9.21) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/5734ed989dfca1f6.txt) |
 | [crossbeam-utils-0.8.23](https://crates.io/crates/crossbeam-utils/0.8.23) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/5734ed989dfca1f6.txt) |
-| [crypto-common-0.1.7](https://crates.io/crates/crypto-common/0.1.7) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/3521672491a34794.txt) |
+| [crypto-common-0.2.2](https://crates.io/crates/crypto-common/0.2.2) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/d2e7ec5355c96eea.txt) |
 | [cursor-icon-1.2.0](https://crates.io/crates/cursor-icon/1.2.0) | macOS, Windows | MIT OR Apache-2.0 OR Zlib | [LICENSE-APACHE](licenses/b59affd015e517ed.txt) · [LICENSE-MIT](licenses/c138726a726ac37b.txt) · [LICENSE-ZLIB](licenses/01e533bd94e8f1c3.txt) |
-| [digest-0.10.7](https://crates.io/crates/digest/0.10.7) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/9e0dfd2dd4173a53.txt) |
+| [digest-0.11.3](https://crates.io/crates/digest/0.11.3) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/af59cea35d7f5e27.txt) |
 | [dispatch-0.2.0](https://crates.io/crates/dispatch/0.2.0) | macOS | MIT | [supplemental MIT](licenses/objc2-MIT.txt) · [basis](https://github.com/SSheldon/rust-dispatch/tree/82d6c7a5b75dc0c71c3f46f87bb6c16a476f7748) |
 | [dispatch2-0.3.1](https://crates.io/crates/dispatch2/0.3.1) | macOS | Zlib OR Apache-2.0 OR MIT | [Apache-2.0](licenses/reference-Apache-2.0.txt) · [basis](https://docs.rs/crate/dispatch2/0.3.1/source/Cargo.toml) · [workspace](licenses/objc2-LICENSE.md) |
 | [displaydoc-0.2.7](https://crates.io/crates/displaydoc/0.2.7) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
@@ -56,19 +58,19 @@ System frameworks, FFmpeg, focr and OCR weights are external. See [NOTICE](NOTIC
 | [enough-0.4.5](https://crates.io/crates/enough/0.4.5) | macOS, Windows | MIT OR Apache-2.0 | [Apache-2.0](licenses/reference-Apache-2.0.txt) · [basis](https://docs.rs/crate/enough/0.4.5/source/Cargo.toml) |
 | [equivalent-1.0.3](https://crates.io/crates/equivalent/1.0.3) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/7365cc8878a1d7ce.txt) |
 | [fdeflate-0.3.7](https://crates.io/crates/fdeflate/0.3.7) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/0d542e0c8804e39a.txt) · [LICENSE-MIT](licenses/c77a4cf9da729987.txt) |
-| [find-msvc-tools-0.1.17](https://crates.io/crates/find-msvc-tools/0.1.17) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/378f5840b258e277.txt) |
-| [flate2-1.1.11](https://crates.io/crates/flate2/1.1.11) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/025436edff4cfcdd.txt) |
+| [find-msvc-tools-0.1.19](https://crates.io/crates/find-msvc-tools/0.1.19) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/378f5840b258e277.txt) |
+| [flate2-1.2.0](https://crates.io/crates/flate2/1.2.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/025436edff4cfcdd.txt) |
 | [foldhash-0.2.0](https://crates.io/crates/foldhash/0.2.0) | macOS, Windows | Zlib | [LICENSE](licenses/b1181a40b2a7b25c.txt) |
 | [font-types-0.12.7](https://crates.io/crates/font-types/0.12.7) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/eba684204073ed71.txt) · [LICENSE-MIT](licenses/7b4c9a3946dfcea7.txt) |
 | [foreign-types-0.5.0](https://crates.io/crates/foreign-types/0.5.0) | macOS | MIT/Apache-2.0 | [LICENSE-APACHE](licenses/c6596eb7be8581c1.txt) · [LICENSE-MIT](licenses/333ea3aaa3cadb81.txt) |
 | [foreign-types-macros-0.2.4](https://crates.io/crates/foreign-types-macros/0.2.4) | macOS | MIT/Apache-2.0 | [LICENSE-APACHE](licenses/c6596eb7be8581c1.txt) · [LICENSE-MIT](licenses/333ea3aaa3cadb81.txt) |
 | [foreign-types-shared-0.3.1](https://crates.io/crates/foreign-types-shared/0.3.1) | macOS | MIT/Apache-2.0 | [LICENSE-APACHE](licenses/c6596eb7be8581c1.txt) · [LICENSE-MIT](licenses/333ea3aaa3cadb81.txt) |
-| [generic-array-0.14.7](https://crates.io/crates/generic-array/0.14.7) | macOS, Windows | MIT | [LICENSE](licenses/c09aae9d3c77b531.txt) |
 | [getrandom-0.4.4](https://crates.io/crates/getrandom/0.4.4) | Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/aaff376532ea30a0.txt) · [LICENSE-MIT](licenses/523a42c25d245dde.txt) |
 | [global-hotkey-0.11.0](https://crates.io/crates/global-hotkey/0.11.0) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/2ab5537b8c0cb1d4.txt) · [LICENSE.spdx](licenses/3b3a242fa1704327.txt) |
 | [half-2.7.1](https://crates.io/crates/half/2.7.1) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a6cba85bc92e0cff.txt) · [LICENSE-MIT](licenses/508a77d2e7b51d98.txt) |
 | [harfrust-0.16.2](https://crates.io/crates/harfrust/0.16.2) | macOS, Windows | MIT | [LICENSE](licenses/3a7c3f0b887abb7c.txt) · [LICENSE-UNICODE](licenses/e7a93b009565cfce.txt) |
 | [hashbrown-0.17.2](https://crates.io/crates/hashbrown/0.17.2) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/ff8f68cb076caf8c.txt) |
+| [hybrid-array-0.4.16](https://crates.io/crates/hybrid-array/0.4.16) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/70c9d40f1f9545c3.txt) |
 | [icu_collections-2.4.0](https://crates.io/crates/icu_collections/2.4.0) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
 | [icu_locale_core-2.4.0](https://crates.io/crates/icu_locale_core/2.4.0) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
 | [icu_locale_fallback-2.4.0](https://crates.io/crates/icu_locale_fallback/2.4.0) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
@@ -78,23 +80,24 @@ System frameworks, FFmpeg, focr and OCR weights are external. See [NOTICE](NOTIC
 | [icu_segmenter_data-2.4.0](https://crates.io/crates/icu_segmenter_data/2.4.0) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
 | [image-0.25.10](https://crates.io/crates/image/0.25.10) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/0d542e0c8804e39a.txt) · [LICENSE-MIT](licenses/c77a4cf9da729987.txt) |
 | [imgref-1.12.3](https://crates.io/crates/imgref/1.12.3) | macOS, Windows | CC0-1.0 OR Apache-2.0 | [LICENSE-APACHE](licenses/c71d239df91726fc.txt) · [LICENSE-CC0](licenses/a2010f343487d3f7.txt) |
-| [indexmap-2.14.2](https://crates.io/crates/indexmap/2.14.2) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/ecc269ef87fd38a1.txt) |
+| [indexmap-2.15.0](https://crates.io/crates/indexmap/2.15.0) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/ecc269ef87fd38a1.txt) |
 | [itoa-1.0.19](https://crates.io/crates/itoa/1.0.19) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [jobserver-0.1.35](https://crates.io/crates/jobserver/0.1.35) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/378f5840b258e277.txt) |
-| [keyboard-types-0.7.0](https://crates.io/crates/keyboard-types/0.7.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/769f80b5bcb42ed0.txt) · [LICENSE-MIT](licenses/31dbbab009f1b2e5.txt) |
+| [jobserver-0.1.36](https://crates.io/crates/jobserver/0.1.36) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/378f5840b258e277.txt) |
 | [keyboard-types-0.8.3](https://crates.io/crates/keyboard-types/0.8.3) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/769f80b5bcb42ed0.txt) · [LICENSE-MIT](licenses/31dbbab009f1b2e5.txt) |
-| [libc-0.2.191](https://crates.io/crates/libc/0.2.191) | macOS | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/123a331b5dbf04c3.txt) |
+| [libc-0.2.192](https://crates.io/crates/libc/0.2.192) | macOS | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/123a331b5dbf04c3.txt) |
 | [libm-0.2.16](https://crates.io/crates/libm/0.2.16) | macOS, Windows | MIT | [LICENSE.txt](licenses/3823dda7cf046602.txt) |
 | [libyaml-rs-0.3.0](https://crates.io/crates/libyaml-rs/0.3.0) | macOS, Windows | MIT | [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [linear-srgb-0.6.9](https://crates.io/crates/linear-srgb/0.6.9) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/fbecdbfa83ee2dd8.txt) · [LICENSE-MIT](licenses/67aaaa760dad480d.txt) · [NOTICE](licenses/9721ceff2b18ef8f.txt) |
+| [linear-srgb-0.6.15](https://crates.io/crates/linear-srgb/0.6.15) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/fbecdbfa83ee2dd8.txt) · [LICENSE-MIT](licenses/67aaaa760dad480d.txt) · [NOTICE](licenses/9721ceff2b18ef8f.txt) |
 | [litemap-0.8.3](https://crates.io/crates/litemap/0.8.3) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
-| [magetypes-0.9.16](https://crates.io/crates/magetypes/0.9.16) | macOS, Windows | MIT OR Apache-2.0 | [Apache-2.0](licenses/reference-Apache-2.0.txt) · [basis](https://docs.rs/crate/magetypes/0.9.16/source/Cargo.toml) |
+| [magemath-0.1.1](https://crates.io/crates/magemath/0.1.1) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/53ea932a868f6b0e.txt) · [LICENSE-ARM](licenses/650afbf29f214451.txt) · [LICENSE-MIT](licenses/ea17bff5189bc1a3.txt) |
+| [magetypes-0.9.33](https://crates.io/crates/magetypes/0.9.33) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/53ea932a868f6b0e.txt) · [LICENSE-MIT](licenses/ea17bff5189bc1a3.txt) |
 | [memchr-2.8.4](https://crates.io/crates/memchr/2.8.4) | macOS, Windows | Unlicense OR MIT | [COPYING](licenses/01c266bced4a434d.txt) · [LICENSE-MIT](licenses/0f96a83840e146e4.txt) · [UNLICENSE](licenses/7e12e5df4bae12cb.txt) |
 | [memmap2-0.9.12](https://crates.io/crates/memmap2/0.9.12) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/04ea4849dba9dcae.txt) · [LICENSE-MIT](licenses/0d25d03b5ab49576.txt) |
 | [miniz_oxide-0.8.9](https://crates.io/crates/miniz_oxide/0.8.9) | macOS, Windows | MIT OR Zlib OR Apache-2.0 | [LICENSE](licenses/4108245a1f2df9d4.txt) · [LICENSE-APACHE.md](licenses/0d542e0c8804e39a.txt) · [LICENSE-MIT.md](licenses/799e9ca9d179295e.txt) · [LICENSE-ZLIB.md](licenses/0a54e647fe541046.txt) |
 | [miniz_oxide-0.9.1](https://crates.io/crates/miniz_oxide/0.9.1) | macOS, Windows | MIT OR Zlib OR Apache-2.0 | [LICENSE](licenses/4108245a1f2df9d4.txt) · [LICENSE-APACHE.md](licenses/0d542e0c8804e39a.txt) · [LICENSE-MIT.md](licenses/799e9ca9d179295e.txt) · [LICENSE-ZLIB.md](licenses/0a54e647fe541046.txt) |
-| [moxcms-0.8.1](https://crates.io/crates/moxcms/0.8.1) | macOS, Windows | BSD-3-Clause OR Apache-2.0 | [LICENSE-APACHE.md](licenses/90bf2d659c430451.txt) · [LICENSE.md](licenses/2aa92cada6431e75.txt) |
-| [muda-0.19.3](https://crates.io/crates/muda/0.19.3) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/2ab5537b8c0cb1d4.txt) · [LICENSE.spdx](licenses/b99f9d43803f2ac9.txt) |
+| [moxcms-0.8.2](https://crates.io/crates/moxcms/0.8.2) | macOS, Windows | BSD-3-Clause OR Apache-2.0 | [LICENSE-APACHE.md](licenses/90bf2d659c430451.txt) · [LICENSE.md](licenses/2aa92cada6431e75.txt) |
+| [moxcms-0.9.3](https://crates.io/crates/moxcms/0.9.3) | macOS, Windows | BSD-3-Clause OR Apache-2.0 | [LICENSE-APACHE.md](licenses/90bf2d659c430451.txt) · [LICENSE.md](licenses/2aa92cada6431e75.txt) |
+| [muda-0.22.3](https://crates.io/crates/muda/0.22.3) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/2ab5537b8c0cb1d4.txt) · [LICENSE.spdx](licenses/b99f9d43803f2ac9.txt) |
 | [num-traits-0.2.19](https://crates.io/crates/num-traits/0.2.19) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/6485b8ed310d3f03.txt) |
 | [num_cpus-1.17.0](https://crates.io/crates/num_cpus/1.17.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/391a5396cec6230b.txt) |
 | [objc-sys-0.3.5](https://crates.io/crates/objc-sys/0.3.5) | macOS | MIT | [MIT](licenses/objc2-MIT.txt) · [basis](https://github.com/madsmtm/objc2/blob/4fc083f1c6d6784577e38b0ee8dbd344481e2fd2/LICENSE.txt) · [workspace](licenses/objc2-LICENSE.md) |
@@ -118,8 +121,8 @@ System frameworks, FFmpeg, focr and OCR weights are external. See [NOTICE](NOTIC
 | [pin-project-lite-0.2.19](https://crates.io/crates/pin-project-lite/0.2.19) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/0d542e0c8804e39a.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [png-0.18.1](https://crates.io/crates/png/0.18.1) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/eaf40297c75da471.txt) |
 | [potential_utf-0.1.6](https://crates.io/crates/potential_utf/0.1.6) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
-| [proc-macro2-1.0.107](https://crates.io/crates/proc-macro2/1.0.107) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [pxfm-0.1.30](https://crates.io/crates/pxfm/0.1.30) | macOS, Windows | BSD-3-Clause OR Apache-2.0 | [LICENSE-APACHE.md](licenses/90bf2d659c430451.txt) · [LICENSE.md](licenses/2aa92cada6431e75.txt) |
+| [proc-macro2-1.0.113](https://crates.io/crates/proc-macro2/1.0.113) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
+| [pxfm-0.2.5](https://crates.io/crates/pxfm/0.2.5) | macOS, Windows | BSD-3-Clause OR Apache-2.0 | [LICENSE-APACHE.md](licenses/90bf2d659c430451.txt) · [LICENSE.md](licenses/2aa92cada6431e75.txt) |
 | [quote-1.0.47](https://crates.io/crates/quote/1.0.47) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [raw-window-handle-0.6.2](https://crates.io/crates/raw-window-handle/0.6.2) | macOS, Windows | MIT OR Apache-2.0 OR Zlib | [LICENSE-APACHE.md](licenses/0d542e0c8804e39a.txt) · [LICENSE-MIT.md](licenses/9c5a80639a57c1c9.txt) · [LICENSE-ZLIB.md](licenses/ae895c8576e682f3.txt) |
 | [rayon-1.12.0](https://crates.io/crates/rayon/1.12.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/0621878e61f0d0fd.txt) |
@@ -137,37 +140,40 @@ System frameworks, FFmpeg, focr and OCR weights are external. See [NOTICE](NOTIC
 | [rten-tensor-0.28.0](https://crates.io/crates/rten-tensor/0.28.0) | macOS, Windows | MIT OR Apache-2.0 | [Apache-2.0](licenses/reference-Apache-2.0.txt) · [basis](https://docs.rs/crate/rten-tensor/0.28.0/source/Cargo.toml) |
 | [rten-vecmath-0.28.0](https://crates.io/crates/rten-vecmath/0.28.0) | macOS, Windows | MIT OR Apache-2.0 | [Apache-2.0](licenses/reference-Apache-2.0.txt) · [basis](https://docs.rs/crate/rten-vecmath/0.28.0/source/Cargo.toml) |
 | [rustc-hash-2.1.5](https://crates.io/crates/rustc-hash/2.1.5) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/95bd3988beee069f.txt) · [LICENSE-MIT](licenses/30fefc3a7d6a0041.txt) |
+| [rustversion-1.0.23](https://crates.io/crates/rustversion/1.0.23) | macOS | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [ryu-1.0.24](https://crates.io/crates/ryu/1.0.24) | macOS, Windows | Apache-2.0 OR BSL-1.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-BOOST](licenses/c9bff75738922193.txt) |
 | [safe_unaligned_simd-0.2.5](https://crates.io/crates/safe_unaligned_simd/0.2.5) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/bb7853cac6440946.txt) · [LICENSE-MIT](licenses/78447eae13c9a558.txt) |
 | [semver-1.0.28](https://crates.io/crates/semver/1.0.28) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [serde-1.0.230](https://crates.io/crates/serde/1.0.230) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [serde_core-1.0.230](https://crates.io/crates/serde_core/1.0.230) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [serde_derive-1.0.230](https://crates.io/crates/serde_derive/1.0.230) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [serde_json-1.0.157](https://crates.io/crates/serde_json/1.0.157) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [serde_spanned-0.6.9](https://crates.io/crates/serde_spanned/0.6.9) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/c6596eb7be8581c1.txt) · [LICENSE-MIT](licenses/6efb0476a1cc0850.txt) |
-| [sha2-0.10.9](https://crates.io/crates/sha2/0.10.9) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/b4eb00df6e2a4d22.txt) |
+| [serde_json-1.0.158](https://crates.io/crates/serde_json/1.0.158) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
+| [serde_spanned-1.1.3](https://crates.io/crates/serde_spanned/1.1.3) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/249fdb6694467dd6.txt) · [LICENSE-MIT](licenses/6efb0476a1cc0850.txt) |
+| [sha2-0.11.3](https://crates.io/crates/sha2/0.11.3) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a9040321c3712d8f.txt) · [LICENSE-MIT](licenses/831e0f43ad0bf014.txt) |
 | [shlex-2.0.1](https://crates.io/crates/shlex/2.0.1) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/553fffcd9b1cb158.txt) · [LICENSE-MIT](licenses/4455bf75a9115410.txt) |
 | [simd-adler32-0.3.10](https://crates.io/crates/simd-adler32/0.3.10) | macOS, Windows | MIT | [LICENSE.md](licenses/42a35170233e83e1.txt) |
+| [sirocco-0.4.3](https://crates.io/crates/sirocco/0.4.3) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/c6596eb7be8581c1.txt) · [LICENSE-MIT](licenses/b3186a91d30027fb.txt) |
 | [skrifa-0.50.0](https://crates.io/crates/skrifa/0.50.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/eba684204073ed71.txt) · [LICENSE-MIT](licenses/7b4c9a3946dfcea7.txt) |
-| [smallvec-1.16.6](https://crates.io/crates/smallvec/1.16.6) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/0b28172679e0009b.txt) |
+| [smallvec-1.16.8](https://crates.io/crates/smallvec/1.16.8) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/0b28172679e0009b.txt) |
 | [smol_str-0.2.2](https://crates.io/crates/smol_str/0.2.2) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [softbuffer-0.4.8](https://crates.io/crates/softbuffer/0.4.8) | Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a4445427440043e8.txt) · [LICENSE-MIT](licenses/0463bfa47d6d763d.txt) |
 | [stable_deref_trait-1.2.1](https://crates.io/crates/stable_deref_trait/1.2.1) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/5e05b024f653a5ce.txt) |
 | [static_assertions-1.1.0](https://crates.io/crates/static_assertions/1.1.0) | Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/cfc7749b96f63bd3.txt) · [LICENSE-MIT](licenses/ea084a2373ebc1f0.txt) |
 | [syn-2.0.119](https://crates.io/crates/syn/2.0.119) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [syn-3.0.10](https://crates.io/crates/syn/3.0.10) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
+| [syn-3.0.15](https://crates.io/crates/syn/3.0.15) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [synstructure-0.14.0](https://crates.io/crates/synstructure/0.14.0) | macOS, Windows | MIT | [LICENSE](licenses/219920e865eee70b.txt) |
 | [sys-locale-0.3.2](https://crates.io/crates/sys-locale/0.3.2) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/c71d239df91726fc.txt) · [LICENSE-MIT](licenses/5cc390ab5e5e6507.txt) |
-| [thiserror-2.0.21](https://crates.io/crates/thiserror/2.0.21) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [thiserror-impl-2.0.21](https://crates.io/crates/thiserror-impl/2.0.21) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
+| [thiserror-2.0.30](https://crates.io/crates/thiserror/2.0.30) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
+| [thiserror-impl-2.0.30](https://crates.io/crates/thiserror-impl/2.0.30) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [tinystr-0.8.5](https://crates.io/crates/tinystr/0.8.5) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
-| [toml-0.8.2](https://crates.io/crates/toml/0.8.2) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/c6596eb7be8581c1.txt) · [LICENSE-MIT](licenses/6efb0476a1cc0850.txt) |
-| [toml_datetime-0.6.3](https://crates.io/crates/toml_datetime/0.6.3) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/378f5840b258e277.txt) |
-| [toml_edit-0.20.2](https://crates.io/crates/toml_edit/0.20.2) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/c6596eb7be8581c1.txt) · [LICENSE-MIT](licenses/6efb0476a1cc0850.txt) |
-| [tracing-0.1.44](https://crates.io/crates/tracing/0.1.44) | macOS, Windows | MIT | [LICENSE](licenses/898b1ae9821e98da.txt) |
-| [tracing-attributes-0.1.31](https://crates.io/crates/tracing-attributes/0.1.31) | macOS, Windows | MIT | [LICENSE](licenses/898b1ae9821e98da.txt) |
-| [tracing-core-0.1.36](https://crates.io/crates/tracing-core/0.1.36) | macOS, Windows | MIT | [LICENSE](licenses/898b1ae9821e98da.txt) · [src/spin/LICENSE](licenses/58545fed1565e42d.txt) |
-| [tray-icon-0.24.2](https://crates.io/crates/tray-icon/0.24.2) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/2ab5537b8c0cb1d4.txt) · [LICENSE.spdx](licenses/6c1e5d0ccf5e8951.txt) |
+| [toml-1.2.3+spec-1.1.0](https://crates.io/crates/toml/1.2.3+spec-1.1.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/249fdb6694467dd6.txt) · [LICENSE-MIT](licenses/6efb0476a1cc0850.txt) |
+| [toml_datetime-1.1.3+spec-1.1.0](https://crates.io/crates/toml_datetime/1.1.3+spec-1.1.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/249fdb6694467dd6.txt) · [LICENSE-MIT](licenses/6efb0476a1cc0850.txt) |
+| [toml_parser-1.1.7+spec-1.1.0](https://crates.io/crates/toml_parser/1.1.7+spec-1.1.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/249fdb6694467dd6.txt) · [LICENSE-MIT](licenses/6efb0476a1cc0850.txt) |
+| [toml_writer-1.2.0+spec-1.1.0](https://crates.io/crates/toml_writer/1.2.0+spec-1.1.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/249fdb6694467dd6.txt) · [LICENSE-MIT](licenses/6efb0476a1cc0850.txt) |
+| [tracing-0.1.45](https://crates.io/crates/tracing/0.1.45) | macOS, Windows | MIT | [LICENSE](licenses/898b1ae9821e98da.txt) |
+| [tracing-attributes-0.1.32](https://crates.io/crates/tracing-attributes/0.1.32) | macOS, Windows | MIT | [LICENSE](licenses/898b1ae9821e98da.txt) |
+| [tracing-core-0.1.37](https://crates.io/crates/tracing-core/0.1.37) | macOS, Windows | MIT | [LICENSE](licenses/898b1ae9821e98da.txt) |
+| [tray-icon-0.29.0](https://crates.io/crates/tray-icon/0.29.0) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/2ab5537b8c0cb1d4.txt) · [LICENSE.spdx](licenses/6c1e5d0ccf5e8951.txt) |
 | [typeid-1.0.3](https://crates.io/crates/typeid/1.0.3) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [typenum-1.20.1](https://crates.io/crates/typenum/1.20.1) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE](licenses/db11fec9946737df.txt) · [LICENSE-APACHE](licenses/516b24e051bf5630.txt) · [LICENSE-MIT](licenses/a825bd853ab71619.txt) |
 | [ultrahdr-core-0.4.1](https://crates.io/crates/ultrahdr-core/0.4.1) | macOS, Windows | Apache-2.0 | [Apache-2.0](licenses/reference-Apache-2.0.txt) · [basis](https://docs.rs/crate/ultrahdr-core/0.4.1/source/Cargo.toml) |
@@ -178,27 +184,39 @@ System frameworks, FFmpeg, focr and OCR weights are external. See [NOTICE](NOTIC
 | [unicode-segmentation-1.14.0](https://crates.io/crates/unicode-segmentation/1.14.0) | macOS, Windows | MIT OR Apache-2.0 | [COPYRIGHT](licenses/23860c2a7b5d96b2.txt) · [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/7b63ecd5f1902af1.txt) |
 | [utf8_iter-1.1.0](https://crates.io/crates/utf8_iter/1.1.0) | macOS, Windows | Apache-2.0 OR MIT | [COPYRIGHT](licenses/c30152c94a6d75e0.txt) · [LICENSE-APACHE](licenses/cfc7749b96f63bd3.txt) · [LICENSE-MIT](licenses/3fa4ca83dcc92378.txt) |
 | [utf_types-1.0.0](https://crates.io/crates/utf_types/1.0.0) | macOS, Windows | Apache-2.0 OR MIT | [COPYRIGHT](licenses/3210be7332b5bdf4.txt) · [LICENSE-APACHE](licenses/cfc7749b96f63bd3.txt) · [LICENSE-MIT](licenses/3fa4ca83dcc92378.txt) |
-| [uuid-1.29.3](https://crates.io/crates/uuid/1.29.3) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/436bc5a105d8e57d.txt) |
-| [version_check-0.9.5](https://crates.io/crates/version_check/0.9.5) | macOS, Windows | MIT/Apache-2.0 | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/b7e650f3fce5c532.txt) |
+| [uuid-1.30.1](https://crates.io/crates/uuid/1.30.1) | macOS, Windows | Apache-2.0 OR MIT | [LICENSE-APACHE](licenses/a60eea8175145316.txt) · [LICENSE-MIT](licenses/436bc5a105d8e57d.txt) |
 | [wide-1.8.0](https://crates.io/crates/wide/1.8.0) | macOS, Windows | Zlib OR Apache-2.0 OR MIT | [LICENSE-APACHE.txt](licenses/d64ac6ba60c73521.txt) · [LICENSE-MIT.txt](licenses/69c62cda6938d510.txt) · [LICENSE-ZLIB.txt](licenses/3c6921f3dfec0bed.txt) |
+| [windows-0.101.0](https://crates.io/crates/windows/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-0.62.2](https://crates.io/crates/windows/0.62.2) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-collections-0.101.0](https://crates.io/crates/windows-collections/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-collections-0.3.2](https://crates.io/crates/windows-collections/0.3.2) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-core-0.101.0](https://crates.io/crates/windows-core/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-core-0.62.2](https://crates.io/crates/windows-core/0.62.2) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-future-0.101.0](https://crates.io/crates/windows-future/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-future-0.3.2](https://crates.io/crates/windows-future/0.3.2) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-implement-0.101.0](https://crates.io/crates/windows-implement/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-implement-0.60.2](https://crates.io/crates/windows-implement/0.60.2) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-interface-0.101.0](https://crates.io/crates/windows-interface/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-interface-0.59.3](https://crates.io/crates/windows-interface/0.59.3) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-link-0.101.0](https://crates.io/crates/windows-link/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-link-0.2.1](https://crates.io/crates/windows-link/0.2.1) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-numerics-0.101.0](https://crates.io/crates/windows-numerics/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-numerics-0.3.1](https://crates.io/crates/windows-numerics/0.3.1) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-reference-0.101.0](https://crates.io/crates/windows-reference/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-result-0.101.0](https://crates.io/crates/windows-result/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-result-0.4.1](https://crates.io/crates/windows-result/0.4.1) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-strings-0.101.0](https://crates.io/crates/windows-strings/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-strings-0.5.1](https://crates.io/crates/windows-strings/0.5.1) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-sys-0.52.0](https://crates.io/crates/windows-sys/0.52.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-sys-0.59.0](https://crates.io/crates/windows-sys/0.59.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-sys-0.61.2](https://crates.io/crates/windows-sys/0.61.2) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-targets-0.52.6](https://crates.io/crates/windows-targets/0.52.6) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-threading-0.101.0](https://crates.io/crates/windows-threading/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows-threading-0.2.1](https://crates.io/crates/windows-threading/0.2.1) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
+| [windows-time-0.101.0](https://crates.io/crates/windows-time/0.101.0) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [windows_x86_64_msvc-0.52.6](https://crates.io/crates/windows_x86_64_msvc/0.52.6) | Windows | MIT OR Apache-2.0 | [license-apache-2.0](licenses/c16f8dcf1a368b83.txt) · [license-mit](licenses/c2cfccb812fe4821.txt) |
 | [winit-0.30.13](https://crates.io/crates/winit/0.30.13) | macOS, Windows | Apache-2.0 | [LICENSE](licenses/6dc0e068dcf3a5bc.txt) |
-| [winnow-0.5.40](https://crates.io/crates/winnow/0.5.40) | macOS, Windows | MIT | [LICENSE-MIT](licenses/cb5aedb296c5246d.txt) |
+| [winnow-1.0.5](https://crates.io/crates/winnow/1.0.5) | macOS, Windows | MIT | [LICENSE-MIT](licenses/cb5aedb296c5246d.txt) |
 | [writeable-0.6.4](https://crates.io/crates/writeable/0.6.4) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
 | [yaml_serde-0.10.7](https://crates.io/crates/yaml_serde/0.10.7) | macOS, Windows | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [yoke-0.8.4](https://crates.io/crates/yoke/0.8.4) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
@@ -211,7 +229,7 @@ System frameworks, FFmpeg, focr and OCR weights are external. See [NOTICE](NOTIC
 | [zerotrie-0.2.5](https://crates.io/crates/zerotrie/0.2.5) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
 | [zerovec-0.11.9](https://crates.io/crates/zerovec/0.11.9) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
 | [zerovec-derive-0.11.7](https://crates.io/crates/zerovec-derive/0.11.7) | macOS, Windows | Unicode-3.0 | [LICENSE](licenses/f367c1b8e1aa2624.txt) |
-| [zlib-rs-0.6.9](https://crates.io/crates/zlib-rs/0.6.9) | macOS, Windows | Zlib | [LICENSE](licenses/e72111c52b7d96eb.txt) |
+| [zlib-rs-0.6.10](https://crates.io/crates/zlib-rs/0.6.10) | macOS, Windows | Zlib | [LICENSE](licenses/e72111c52b7d96eb.txt) |
 | [zmij-1.0.23](https://crates.io/crates/zmij/1.0.23) | macOS, Windows | MIT | [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [zune-core-0.5.4](https://crates.io/crates/zune-core/0.5.4) | macOS, Windows | MIT OR Apache-2.0 OR Zlib | [LICENSE-APACHE](licenses/c71d239df91726fc.txt) · [LICENSE-MIT](licenses/d30047bca3b51663.txt) · [LICENSE-ZLIB](licenses/d201d14804d3bcd3.txt) |
-| [zune-jpeg-0.5.15](https://crates.io/crates/zune-jpeg/0.5.15) | macOS, Windows | MIT OR Apache-2.0 OR Zlib | [LICENSE-APACHE](licenses/c71d239df91726fc.txt) · [LICENSE-MIT](licenses/d30047bca3b51663.txt) · [LICENSE-ZLIB](licenses/d201d14804d3bcd3.txt) |
+| [zune-core-0.5.6](https://crates.io/crates/zune-core/0.5.6) | macOS, Windows | MIT OR Apache-2.0 OR Zlib | [LICENSE-APACHE](licenses/c71d239df91726fc.txt) · [LICENSE-MIT](licenses/d30047bca3b51663.txt) · [LICENSE-ZLIB](licenses/d201d14804d3bcd3.txt) |
+| [zune-jpeg-0.5.19](https://crates.io/crates/zune-jpeg/0.5.19) | macOS, Windows | MIT OR Apache-2.0 OR Zlib | [LICENSE-APACHE](licenses/c71d239df91726fc.txt) · [LICENSE-MIT](licenses/d30047bca3b51663.txt) · [LICENSE-ZLIB](licenses/d201d14804d3bcd3.txt) |

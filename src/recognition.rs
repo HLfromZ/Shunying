@@ -107,8 +107,16 @@ pub fn install(folder: &Path) -> Result<(), String> {
         std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
         let name = format!("inference.{ext}");
         let file = path.join(&name);
-        let valid =
-            |f: &Path| std::fs::read(f).is_ok_and(|v| format!("{:x}", Sha256::digest(v)) == digest);
+        let valid = |f: &Path| {
+            std::fs::read(f).is_ok_and(|v| {
+                let mut actual = String::with_capacity(64);
+                for byte in Sha256::digest(v) {
+                    use std::fmt::Write;
+                    write!(actual, "{byte:02x}").unwrap();
+                }
+                actual == digest
+            })
+        };
         if file.exists() {
             if valid(&file) {
                 continue;

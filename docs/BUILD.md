@@ -1,12 +1,15 @@
 # 构建与测试
 
-使用 Rust 1.94 及以上稳定版、Python 3.11 及以上版本。Apple Silicon Mac 需要 macOS 15 起和完整 Xcode。Windows 11 x64 需要 Rust MSVC 工具链、Visual Studio C++ 桌面工具、Windows SDK 及 C++/WinRT 头文件。若 SDK 安装在非标准位置，可设置 SHUNYING_RC 指向 rc.exe。Windows 下把 python3 换成 python。
+通过 rustup 使用 [项目工具链](../rust-toolchain.toml)，构建脚本需要 Python 3.11 或更高版本。Apple Silicon Mac 需要 macOS 15 起和完整 Xcode。Windows 11 x64 需要 Rust MSVC 工具链、Visual Studio C++ 桌面工具、Windows SDK 及 C++/WinRT 头文件。若 SDK 安装在非标准位置，可设置 SHUNYING_RC 指向 rc.exe。Windows 下把 python3 换成 python。
 
 ## 编译与检查
 
 在工程根目录运行。首次构建需要访问 crates.io，依赖已缓存时可为 Python 脚本加上 `--offline`。
 
 ~~~sh
+rustup toolchain install --no-self-update
+rustc --version
+cargo --version
 python3 tools/build.py
 python3 tools/build.py --test
 cargo fmt --all --check
@@ -22,6 +25,10 @@ cargo clippy --release --locked --features installed --all-targets -- -D warning
 用 python3 tools/build.py --test --media target/media-tests 运行包含外部 FFmpeg 的样片测试。Windows 默认跳过会操作系统剪贴板的测试，仅在独立的空白测试会话中执行。用 --chart test.jpg 生成 20 档测试图，用 --levels test.jpg 检查亮度级别，用 --inspect test.jpg 检查尺寸和亮度范围。录屏验证应另用真实桌面和动态内容，记录实际捕获的不同帧数。
 
 ## 依赖与声明
+
+每次更新瞬影，先在联网环境运行 `python3 tools/check_versions.py`。对照检查结果更新工具链、直接依赖、构建依赖与工作流。选用最新稳定版，跨主版本时迁移相关接口。检查脚本用于维护，普通构建不需要联网查版本
+
+在 `rust-toolchain.toml` 指定稳定版的完整版本号，更新 `Cargo.toml` 的 Rust 版本要求。使用同一工具链附带的 Cargo、Clippy 和 rustfmt。将直接依赖的版本要求更新到最新稳定版，保留必要的功能开关。运行 `cargo update` 把间接依赖升到上游约束允许的最高版本，核对剩余的版本限制并提交锁文件。工作流的第三方操作使用最新稳定发布对应的完整提交号
 
 ~~~sh
 cargo fetch --locked --target aarch64-apple-darwin --target x86_64-pc-windows-msvc

@@ -7,21 +7,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025]
+        os: [macos-latest, windows-latest]
     # Use native Apple Silicon first. A retry can use the separate Intel pool
     # when GitHub cancels an unassigned arm64 job.
-    runs-on: ${{ matrix.os == 'macos-15' && github.run_attempt == '2' && 'macos-15-intel' || matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-latest' && github.run_attempt == '2' && 'macos-26-intel' || matrix.os }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
-      - run: rustup update stable
-      - run: rustup default stable
-      - run: rustup component add clippy rustfmt
+          python-version: '3.x'
+          check-latest: true
+      - run: rustup toolchain install --no-self-update
+      - run: rustc --version
+      - run: cargo --version
       - run: cargo fetch --locked --target aarch64-apple-darwin --target x86_64-pc-windows-msvc
       - name: Prepare Intel Mac tests and the Apple Silicon target
         if: runner.os == 'macOS' && runner.arch == 'X64'
@@ -44,9 +45,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: rustup toolchain install --no-self-update
       - run: cargo install cargo-audit --locked --version 0.23.0
       - run: cargo audit
 

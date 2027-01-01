@@ -420,7 +420,7 @@ impl GraphicsStream {
             Graphics::Capture::IGraphicsCaptureItemInterop, RO_INIT_MULTITHREADED,
             RoGetActivationFactory, RoInitialize,
         };
-        use windows::core::{HSTRING, IInspectable, RuntimeName, Type};
+        use windows::core::{HSTRING, IInspectable, RuntimeName};
 
         unsafe {
             RoInitialize(RO_INIT_MULTITHREADED)?;
@@ -440,7 +440,7 @@ impl GraphicsStream {
                 RoGetActivationFactory(&HSTRING::from(Direct3D11CaptureFramePool::NAME))?;
             let mut result = std::ptr::null_mut();
             // SAFETY: the factory and D3D device live through this call, and
-            // from_abi takes the COM reference returned on success.
+            // from_raw takes ownership of the non-null COM reference on success.
             (factory.vtable().CreateFreeThreaded)(
                 factory.as_raw(),
                 native.as_raw(),
@@ -450,7 +450,10 @@ impl GraphicsStream {
                 &mut result,
             )
             .ok()?;
-            Direct3D11CaptureFramePool::from_abi(result)?
+            if result.is_null() {
+                return Err(windows::core::Error::empty());
+            }
+            Direct3D11CaptureFramePool::from_raw(result)
         };
         let session = pool.CreateCaptureSession(&item)?;
 
@@ -462,7 +465,7 @@ impl GraphicsStream {
         if fps > 30 {
             // Allow the display to produce another frame while the previous
             // texture is being copied. Older Windows builds lack this hint.
-            let _ = session.SetMinUpdateInterval(windows::Foundation::TimeSpan { Duration: 0 });
+            let _ = session.SetMinUpdateInterval(windows::Foundation::TimeSpan::ZERO);
         }
         let latest = Arc::new((Mutex::new(None::<Direct3D11CaptureFrame>), Condvar::new()));
         let slots = Arc::clone(&latest);
@@ -659,7 +662,7 @@ impl RegionStream {
         let Some((frame, texture)) = self.stream.next(timeout_ms)? else {
             return Ok(false);
         };
-        *timestamp_ns = frame.SystemRelativeTime()?.Duration as u64 * 100;
+        *timestamp_ns = frame.SystemRelativeTime()?.ticks() as u64 * 100;
         let mut desc = D3D11_TEXTURE2D_DESC::default();
         unsafe {
             texture.GetDesc(&mut desc);

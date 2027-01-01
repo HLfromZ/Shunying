@@ -281,14 +281,17 @@ impl Controls {
             },
             Action::Quit,
         )?;
-        MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
+        MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| {
             if let Some((_, action)) = ids.iter().find(|(id, _)| *id == e.id) {
                 dispatch(*action)
             }
-        }));
-        let tray = TrayIconBuilder::new()
-            .with_icon(symbol()?)
-            .with_icon_as_template(cfg!(target_os = "macos"))
+        })));
+        let tray = TrayIconBuilder::new();
+        #[cfg(target_os = "macos")]
+        let tray = tray.with_icon_templated(symbol()?);
+        #[cfg(windows)]
+        let tray = tray.with_icon(symbol()?);
+        let tray = tray
             .with_tooltip(crate::PRODUCT)
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(true)

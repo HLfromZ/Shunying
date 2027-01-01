@@ -34,13 +34,6 @@
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
-  "archmage-macros-0.9.16": {
-    "license": "Apache-2.0",
-    "manifest": "MIT OR Apache-2.0",
-    "source": "https://docs.rs/crate/archmage-macros/0.9.16/source/Cargo.toml",
-    "file": "reference-Apache-2.0.txt",
-    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-  },
   "block2-0.5.1": {
     "license": "MIT",
     "manifest": "MIT",
@@ -74,13 +67,6 @@
     "license": "Apache-2.0",
     "manifest": "MIT OR Apache-2.0",
     "source": "https://docs.rs/crate/enough/0.4.5/source/Cargo.toml",
-    "file": "reference-Apache-2.0.txt",
-    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-  },
-  "magetypes-0.9.16": {
-    "license": "Apache-2.0",
-    "manifest": "MIT OR Apache-2.0",
-    "source": "https://docs.rs/crate/magetypes/0.9.16/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
