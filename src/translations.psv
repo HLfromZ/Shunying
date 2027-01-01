@@ -144,3 +144,13 @@ JPG 文件 + PNG 图像|JPG 檔案 + PNG 圖片|JPG file + PNG image|JPG ファ�
 打开|開啟|Open|開く|Öffnen|Ouvrir|열기|Abrir|Abrir|Apri|Открыть
 前往|前往|Show in folder|場所を開く|Im Ordner|Afficher|폴더 열기|Ver pasta|Ver carpeta|Mostra|В папке
 关闭|關閉|Close|閉じる|Schließen|Fermer|닫기|Fechar|Cerrar|Chiudi|Закрыть
+标注亮度|標註亮度|Brightness|明るさ|Helligkeit|Luminosité|밝기|Brilho|Brillo|Luminosità|Яркость
+HDR 亮度|HDR 亮度|HDR brightness|HDR 明るさ|HDR Helligkeit|Intensité HDR|HDR 밝기|Brilho HDR|Brillo HDR|Luce HDR|Яркость HDR
+SDR 亮度|SDR 亮度|SDR brightness|SDR 明るさ|SDR Helligkeit|Intensité SDR|SDR 밝기|Brilho SDR|Brillo SDR|Luce SDR|Яркость SDR
+收藏|收藏|Save|登録|Merken|Favori|저장|Favoritar|Guardar|Salva|Сохранить
+已收藏|已收藏|Saved|登録済み|Gemerkt|Ajoutée|저장됨|Favorita|Guardado|Salvato|Сохранено
+收藏颜色|收藏顏色|Save color|色を登録|Farbe merken|Ajouter la couleur|색상 저장|Salvar cor|Guardar color|Salva colore|Сохранить цвет
+取消收藏|取消收藏|Unfavorite|登録解除|Entfernen|Retirer|저장 취소|Remover|Quitar|Rimuovi|Удалить
+最近使用|最近使用|Recent|履歴|Zuletzt|Récentes|최근 색상|Recentes|Recientes|Recenti|Недавние
+常用颜色可收藏到这里|常用顏色可收藏到這裡|Save your favorite colors here|よく使う色をここに登録|Farben hier speichern|Ajoutez vos couleurs ici|자주 쓰는 색상을 저장하세요|Salve suas cores aqui|Guarda tus colores aquí|Salva i colori preferiti qui|Сохраняйте цвета здесь
+选色后自动记录|選色後自動記錄|Colors appear as you pick them|選んだ色がここに表示されます|Gewählte Farben erscheinen hier|Vos couleurs apparaîtront ici|선택한 색상이 표시됩니다|As cores aparecerão aqui|Aquí verás los colores elegidos|Qui appariranno i colori scelti|Здесь появятся цвета

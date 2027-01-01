@@ -113,6 +113,17 @@ struct Renderer {
     }
 };
 
+Renderer *shared_renderer(){
+    // All windows are managed by CPUI's one UI thread. Reuse the device and shaders.
+    static std::unique_ptr<Renderer> renderer;
+    if (!renderer || FAILED(renderer->device->GetDeviceRemovedReason())) {
+        std::unique_ptr<Renderer> next(new (std::nothrow) Renderer());
+        if (!next || !next->init()) return nullptr;
+        renderer = std::move(next);
+    }
+    return renderer.get();
+}
+
 void disable_transitions(HWND hwnd) {
     const BOOL disable = TRUE;
     DwmSetWindowAttribute(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, &disable, sizeof(disable));
@@ -208,6 +219,46 @@ struct Layer {
     ComPtr<IDCompositionVisual> visual;
     ComPtr<IDCompositionEffectGroup> opacity;
     ComPtr<IDXGISwapChain1> swap;
+    ComPtr<IDCompositionVisual> root, ink;
+    ComPtr<IDXGISwapChain1> inkSwap;
+    UINT inkW=0, inkH=0;
+
+    bool present(Renderer &renderer,const uint16_t *pixels,UINT ox,UINT oy,UINT w,UINT h){
+        // Grow in steps during a drag. Only upload the bounding rectangle
+        // of the annotation layer, never the captured desktop.
+        if(!inkSwap || w>inkW || h>inkH){
+            DXGI_SWAP_CHAIN_DESC1 desc{};
+            desc.Width=std::max(inkW,(w+127u)&~127u);
+            desc.Height=std::max(inkH,(h+127u)&~127u);
+            desc.Format=DXGI_FORMAT_R16G16B16A16_FLOAT;
+            desc.SampleDesc.Count=1;
+            desc.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT;
+            desc.BufferCount=2;
+            desc.Scaling=DXGI_SCALING_STRETCH;
+            desc.SwapEffect=DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+            desc.AlphaMode=DXGI_ALPHA_MODE_PREMULTIPLIED;
+            ComPtr<IDXGISwapChain1> next;
+            ComPtr<IDXGISwapChain3> colors;
+            if(FAILED(renderer.factory->CreateSwapChainForComposition(renderer.device.Get(),&desc,nullptr,&next))
+               || FAILED(next.As(&colors))
+               || FAILED(colors->SetColorSpace1(DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709)))return false;
+            if(!ink){
+                ComPtr<IDCompositionVisual> v;
+                if(FAILED(composition->CreateVisual(&v))||FAILED(root->AddVisual(v.Get(),FALSE,nullptr)))return false;
+                ink=v;
+            }
+            if(FAILED(ink->SetContent(next.Get())))return false;
+            inkSwap=next;inkW=desc.Width;inkH=desc.Height;
+        }
+        ComPtr<ID3D11Texture2D> texture;
+        if(FAILED(inkSwap->GetBuffer(0,IID_PPV_ARGS(&texture))))return false;
+        D3D11_BOX range={0,0,0,w,h,1};
+        renderer.context->UpdateSubresource(texture.Get(),0,&range,pixels,w*8,0);
+        D2D_RECT_F clip={0,0,float(w),float(h)};
+        return SUCCEEDED(ink->SetClip(clip)) && SUCCEEDED(ink->SetOffsetX(float(ox)))
+            && SUCCEEDED(ink->SetOffsetY(float(oy))) && SUCCEEDED(inkSwap->Present(0,0))
+            && SUCCEEDED(composition->Commit());
+    }
     ~Layer() {
         if (back) DestroyWindow(back);
     }
@@ -245,11 +296,14 @@ struct Layer {
             && SUCCEEDED(opacity->SetOpacity(1.f))
             && SUCCEEDED(visual->SetEffect(opacity.Get()))
             && SUCCEEDED(visual->SetContent(swap.Get()))
-            && SUCCEEDED(target->SetRoot(visual.Get()))
+            && SUCCEEDED(composition->CreateVisual(&root))
+            && SUCCEEDED(root->AddVisual(visual.Get(),TRUE,nullptr))
+            && SUCCEEDED(target->SetRoot(root.Get()))
             && SUCCEEDED(composition->Commit());
     }
 
     bool sync(HWND front) {
+        if(!back)return true;
         RECT r;
         if (!IsWindowVisible(front) || IsIconic(front) || !GetWindowRect(front, &r)) {
             ShowWindow(back, SW_HIDE);
@@ -274,7 +328,7 @@ LRESULT CALLBACK track(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, D
     } else if (msg == WM_WINDOWPOSCHANGED) {
         layer->sync(hwnd);
     } else if (msg == WM_SHOWWINDOW && !wp) {
-        ShowWindow(layer->back, SW_HIDE);
+        if(layer->back)ShowWindow(layer->back, SW_HIDE);
     }
     return DefSubclassProc(hwnd, msg, wp, lp);
 }
@@ -306,13 +360,8 @@ extern "C" bool shunying_show_windows_image(HWND hwnd, const void* data, UINT w,
                                           float white) {
     if (GetWindowThreadProcessId(hwnd, nullptr) != GetCurrentThreadId()) return false;
     DWORD_PTR existing = 0;
-    // All windows are managed by CPUI's one UI thread. Reuse the device and shaders.
-    static std::unique_ptr<Renderer> renderer;
-    if (!renderer || FAILED(renderer->device->GetDeviceRemovedReason())) {
-        std::unique_ptr<Renderer> next(new (std::nothrow) Renderer());
-        if (!next || !next->init()) return false;
-        renderer = std::move(next);
-    }
+    auto renderer=shared_renderer();
+    if(!renderer)return false;
     if (GetWindowSubclass(hwnd, track, subclass_id, &existing)) {
         Layer* layer = reinterpret_cast<Layer*>(existing);
         return layer->width == w && layer->height == h &&
@@ -376,4 +425,35 @@ extern "C" void sy_image_frame(const char *name,float x,float y,float w,float h)
     Layer *layer=reinterpret_cast<Layer*>(data);
     layer->x=x;layer->y=y;layer->span_x=w;layer->span_y=h;
     layer->frame(r.right,r.bottom);
+}
+
+extern "C" bool sy_present_ink(const char *name, const uint16_t *data, UINT x, UINT y,
+                               UINT width, UINT height, bool live){
+    HWND hwnd=sy_hwnd(name);
+    if(!hwnd || GetWindowThreadProcessId(hwnd,nullptr)!=GetCurrentThreadId())return false;
+    DWORD_PTR d=0;
+    GetWindowSubclass(hwnd,track,subclass_id,&d);
+    Layer *layer=reinterpret_cast<Layer*>(d);
+    if(!data){
+        if(layer && layer->ink){
+            layer->root->RemoveVisual(layer->ink.Get());
+            layer->composition->Commit();
+            layer->ink.Reset();layer->inkSwap.Reset();
+        }
+        return true;
+    }
+    auto renderer=shared_renderer();
+    if(!renderer)return false;
+    if(!layer){
+        if(!live)return false;
+        auto created=std::unique_ptr<Layer>(new(std::nothrow) Layer());
+        if(!created)return false;
+        created->composition=renderer->composition;
+        if(FAILED(created->composition->CreateTargetForHwnd(hwnd,TRUE,&created->target))
+             || FAILED(created->composition->CreateVisual(&created->root))
+             || FAILED(created->target->SetRoot(created->root.Get()))
+             || !SetWindowSubclass(hwnd,track,subclass_id,reinterpret_cast<DWORD_PTR>(created.get())))return false;
+        layer=created.release();
+    }
+    return layer->present(*renderer,data,x,y,width,height);
 }

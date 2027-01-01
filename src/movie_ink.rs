@@ -1,10 +1,10 @@
 //! The UI publishes document revisions. The encoder never captures controls,
 //! and only composites changed content onto the most recent clean frame.
 use crate::{
-    editor::Layer,
+    editor::{Layer, hdr::Plane},
     scene::{Scene, inverse_pq, linear, pq_word, to_srgb},
 };
-use cpui_render::{Color, Rect, Renderer};
+use cpui_render::Rect;
 use rayon::prelude::*;
 use std::{
     sync::{
@@ -58,10 +58,7 @@ fn decoded(buf: &[u8], w: u32, h: u32, hdr: bool, region: crate::scene::Area) ->
             let y = (code(buf, i) - 64.) / 876.;
             let cb = (code(buf, uv) - 512.) / 896.;
             let cr = (code(buf, uv + 1) - 512.) / 896.;
-            let r = y + 1.4746 * cr;
-            let b = y + 1.8814 * cb;
-            let g = (y - 0.2627 * r - 0.0593 * b) / 0.678;
-            to_srgb([r, g, b].map(inverse_pq))
+            source_rgb(y, cb, cr)
         })
         .collect();
     Scene {
@@ -70,84 +67,108 @@ fn decoded(buf: &[u8], w: u32, h: u32, hdr: bool, region: crate::scene::Area) ->
         pixels,
     }
 }
-fn stamp(pixel: u32) -> [f32; 4] {
-    let alpha = (pixel >> 24) as f32 / 255.;
-    if alpha == 0. {
-        return [0.; 4];
-    }
-    let [r, g, b] = [16, 8, 0].map(|k| linear((((pixel >> k) & 255) as f32 / alpha).round() as u8));
-    let [r, g, b] = crate::scene::rec2020([r, g, b]).map(|v| pq_word(v) as f32 / 65535.);
+fn source_rgb(y: f32, cb: f32, cr: f32) -> [f32; 3] {
+    let r = y + 1.4746 * cr;
+    let b = y + 1.8814 * cb;
+    let g = (y - 0.2627 * r - 0.0593 * b) / 0.678;
+    to_srgb([r, g, b].map(inverse_pq))
+}
+fn video_codes(rgb: [f32; 3]) -> [f32; 3] {
+    let [r, g, b] = crate::scene::rec2020(rgb).map(|v| pq_word(v) as f32 / 65535.);
     let y = 0.2627 * r + 0.678 * g + 0.0593 * b;
     [
-        alpha,
         64. + 876. * y,
         512. + 448. * (b - y) / 0.9407,
         512. + 448. * (r - y) / 0.7373,
     ]
 }
-fn mix(frame: &mut [u8], pixels: &[u32], w: usize, h: usize, hdr: bool) {
+
+// P010 shares chroma between four pixels. Blend covered pixels in linear
+// light, then update the shared chroma without changing uncovered luma.
+fn mix_linear(frame: &mut [u8], plane: &Plane, w: usize, h: usize, hdr: bool) {
+    let a = plane.area;
+    if plane.pixels.is_empty() {
+        return;
+    }
+    let (left, top) = (a.x as usize, a.y as usize);
+    let (right, bottom) = (left + a.w as usize, top + a.h as usize);
     if !hdr {
         frame
             .par_chunks_exact_mut(w * 4)
-            .zip(pixels.par_chunks_exact(w))
+            .skip(top)
+            .zip(plane.pixels.par_chunks_exact(a.w as usize))
             .for_each(|(row, src)| {
-                for (p, &ink) in row.as_chunks_mut::<4>().0.iter_mut().zip(src) {
-                    if ink == 0 {
+                for (pixel, ink) in row[4 * left..].chunks_exact_mut(4).zip(src) {
+                    if ink[3] == 0. {
                         continue;
                     }
-                    let keep = 255 - (ink >> 24);
-                    for (v, shift) in p.iter_mut().zip([16, 8, 0]) {
-                        *v =
-                            (((ink >> shift) & 255) + (*v as u32 * keep + 127) / 255).min(255) as u8
+                    for i in 0..3 {
+                        pixel[i] = crate::scene::srgb(ink[i] + linear(pixel[i]) * (1. - ink[3]));
                     }
                 }
             });
         return;
     }
-    let (y, uv) = frame.split_at_mut(w * h * 2);
-    y.par_chunks_exact_mut(4 * w)
-        .zip(uv.par_chunks_exact_mut(2 * w))
-        .zip(pixels.par_chunks_exact(2 * w))
-        .for_each(|((luma, chroma), paint)| {
-            let mut last = 0;
-            let mut color = [0.; 4];
-            for i in (0..w).step_by(2) {
-                if paint[i] | paint[i + 1] | paint[w + i] | paint[w + i + 1] == 0 {
-                    continue;
-                }
-                let (mut u, mut v, mut alpha) = (0., 0., 0.);
-                for index in [i, i + 1, w + i, w + i + 1] {
-                    let px = paint[index];
-                    if px == 0 {
+    let (luma, chroma) = frame.split_at_mut(w * h * 2);
+    luma.par_chunks_exact_mut(4 * w)
+        .zip(chroma.par_chunks_exact_mut(2 * w))
+        .enumerate()
+        .take(bottom.div_ceil(2))
+        .skip(top / 2)
+        .for_each(|(pair, (y, uv))| {
+            let mut cached = None;
+            for x in (left & !1..right).step_by(2) {
+                let mut n = 0;
+                let mut sum = [0.; 2];
+                for (row, col) in [(0, x), (0, x + 1), (1, x), (1, x + 1)] {
+                    let line = pair * 2 + row;
+                    if !(left..right).contains(&col) || !(top..bottom).contains(&line) {
                         continue;
                     }
-                    if px != last {
-                        color = stamp(px);
-                        last = px
+                    let ink = plane.pixels[(line - top) * a.w as usize + col - left];
+                    if ink[3] == 0. {
+                        continue;
                     }
-                    let [a, target, cb, cr] = color;
-                    let old = code(luma, index);
-                    put(luma, index, old + (target - old) * a);
-                    u += a * cb;
-                    v += a * cr;
-                    alpha += a;
+                    let i = row * w + col;
+                    let [l, u, v] = if ink[3] >= 1. {
+                        match cached {
+                            Some((prev, values)) if prev == ink => values,
+                            _ => {
+                                let values = video_codes([ink[0], ink[1], ink[2]]);
+                                cached = Some((ink, values));
+                                values
+                            }
+                        }
+                    } else {
+                        let bg = source_rgb(
+                            (code(y, i) - 64.) / 876.,
+                            (code(uv, x) - 512.) / 896.,
+                            (code(uv, x + 1) - 512.) / 896.,
+                        );
+                        video_codes(std::array::from_fn(|c| ink[c] + bg[c] * (1. - ink[3])))
+                    };
+                    put(y, i, l);
+                    sum[0] += u;
+                    sum[1] += v;
+                    n += 1;
                 }
-                for (k, total) in [(i, u), (i + 1, v)] {
-                    let old = code(chroma, k);
-                    put(chroma, k, old + (total - old * alpha) * 0.25);
+                if n > 0 {
+                    for (c, total) in sum.into_iter().enumerate() {
+                        let old = code(uv, x + c);
+                        put(uv, x + c, (total + (4 - n) as f32 * old) * 0.25);
+                    }
                 }
             }
         });
 }
+
 pub struct Mixer {
     feed: Feed,
     w: u32,
     h: u32,
     hdr: bool,
     version: u64,
-    visible: bool,
-    renderer: Option<Renderer>,
-    paint: Vec<u32>,
+    paint: Option<Plane>,
     scratch: Vec<crate::scene::Pixel>,
     output: Vec<u8>,
     fading: bool,
@@ -160,9 +181,7 @@ impl Mixer {
             h,
             hdr,
             version: 0,
-            visible: false,
-            renderer: None,
-            paint: vec![],
+            paint: None,
             scratch: vec![],
             output: vec![],
             fading: false,
@@ -189,18 +208,12 @@ impl Mixer {
         let has = doc.marks.iter().any(|m| m.alpha(now) > 0.);
         self.fading = doc.dynamic() && has;
         if !has {
-            self.visible = false;
             self.version = doc.revision;
-            self.paint.clear();
+            self.paint = None;
             return Ok(base);
         }
-        if self.version != doc.revision || self.fading || doc.needs_mask() || !self.visible {
+        if self.version != doc.revision || self.fading || doc.needs_mask() || self.paint.is_none() {
             let (w, h) = (self.w as f32, self.h as f32);
-            if self.renderer.is_none() {
-                self.renderer = Some(
-                    Renderer::offscreen(1., 1., 1., Color::hex(0)).map_err(|e| e.to_string())?,
-                )
-            }
             let mut mask;
             let doc = if doc.needs_mask() {
                 mask = (*doc).clone();
@@ -214,26 +227,21 @@ impl Mixer {
             } else {
                 &*doc
             };
-            self.paint = self
-                .renderer
-                .as_mut()
-                .unwrap()
-                .draw_transparent(w, h, |f| {
-                    doc.draw(f, Rect::new(0., 0., w, h), 1., (0., 0.), now, false)
-                })
-                .pixels;
+            let r = Rect::new(0., 0., w, h);
+            self.paint = Some(doc.raster(r, r, 1., (0., 0.), now, None)?);
             self.version = doc.revision;
-            self.visible = true;
         }
         self.output.resize(base.len(), 0);
         self.output.copy_from_slice(base);
-        mix(
-            &mut self.output,
-            &self.paint,
-            self.w as usize,
-            self.h as usize,
-            self.hdr,
-        );
+        if let Some(plane) = &self.paint {
+            mix_linear(
+                &mut self.output,
+                plane,
+                self.w as usize,
+                self.h as usize,
+                self.hdr,
+            );
+        }
         Ok(&self.output)
     }
 }
@@ -241,13 +249,45 @@ impl Mixer {
 mod tests {
     use super::*;
     #[test]
+    fn hdr_video_blends_fading_strokes_in_linear_light() {
+        let area = crate::scene::Area::all(2, 2);
+        let mut buf = [0u8; 12];
+        for (ink, expected) in [([4., 4., 4., 1.], 4.), ([1., 1., 1., 0.5], 3.)] {
+            mix_linear(
+                &mut buf,
+                &Plane {
+                    area,
+                    pixels: vec![ink; 4],
+                },
+                2,
+                2,
+                true,
+            );
+            let scene = decoded(&buf, 2, 2, true, area);
+            assert!(
+                scene
+                    .pixels
+                    .iter()
+                    .flatten()
+                    .all(|c| (c - expected).abs() < 0.03)
+            );
+        }
+    }
+    #[test]
     fn only_marked_luma_changes() {
         for hdr in [true, false] {
             let mut buf = vec![12; 16 * if hdr { 3 } else { 4 }];
             let src = buf.clone();
-            let mut mark = vec![0; 16];
-            mark[3] = 0xffff0000;
-            mix(&mut buf, &mark, 4, 4, hdr);
+            let mark = Plane {
+                area: crate::scene::Area {
+                    x: 3,
+                    y: 0,
+                    w: 1,
+                    h: 1,
+                },
+                pixels: vec![[1., 0., 0., 1.]],
+            };
+            mix_linear(&mut buf, &mark, 4, 4, hdr);
             assert_ne!(buf, src);
             if hdr {
                 assert_eq!(&buf[0..6], &src[0..6]);

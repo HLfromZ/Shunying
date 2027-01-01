@@ -1,6 +1,6 @@
 [package]
 name = "shunying"
-version = "0.7.4"
+version = "0.7.6"
 license = "Apache-2.0"
 readme = "README.md"
 edition = "2024"

@@ -159,6 +159,7 @@ src/desktop.rs
 src/dx.rs
 src/editor.rs
 src/editor/filter.rs
+src/editor/hdr.rs
 src/editor/preferences.rs
 src/live.rs
 src/locale.rs
@@ -187,6 +188,7 @@ src/native/win_display.cpp
 src/native/win_ink.cpp
 src/palette.rs
 src/palette/actions.rs
+src/palette/colors.rs
 src/palette/record.rs
 src/panorama.rs
 src/picker.rs

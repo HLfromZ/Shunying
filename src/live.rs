@@ -43,6 +43,8 @@ struct Routing {
     erase: Vec<u64>,
     scroll: f32,
     slider: bool,
+    brightness: Option<Rect>,
+    brightness_steps: f32,
 }
 unsafe extern "C" {
     fn shunying_input_create(
@@ -59,10 +61,19 @@ extern "C" fn wheel(ctx: *const c_void, x: f32, y: f32, d: f32) -> bool {
     let Ok(mut route) = unsafe { &*ctx.cast::<RefCell<Routing>>() }.try_borrow_mut() else {
         return false;
     };
-    if !route.slider || !crate::palette::over_slider(x, y) {
+    if !route.slider {
         return false;
     }
-    route.scroll += d;
+    if route
+        .brightness
+        .is_some_and(|r| crate::chrome::hit(r, (x, y)))
+    {
+        route.brightness_steps += d;
+    } else if crate::palette::over_slider(x, y) {
+        route.scroll += d;
+    } else {
+        return false;
+    }
     route.wake.wake();
     true
 }
@@ -105,6 +116,8 @@ impl Native {
             erase: vec![],
             scroll: 0.,
             slider: false,
+            brightness: None,
+            brightness_steps: 0.,
         }));
         let handle = unsafe { shunying_input_create(Rc::as_ptr(&state).cast(), wheel, right) };
         Native { handle, state }
@@ -113,6 +126,12 @@ impl Native {
         let mut state = self.state.borrow_mut();
         for id in state.erase.drain(..) {
             ed.remove(id);
+        }
+        let light = state.brightness_steps.trunc();
+        if light != 0. {
+            ed.adjust_brightness(light as i32);
+            ed.restyle(false);
+            state.brightness_steps -= light;
         }
         let steps = state.scroll.trunc();
         if steps != 0. {
@@ -132,6 +151,7 @@ impl Native {
         {
             let mut state = self.state.borrow_mut();
             state.slider = drawing && toolbar;
+            state.brightness = Palette::brightness_track(ed);
             if passive {
                 if state
                     .layer
@@ -247,12 +267,13 @@ impl Ink {
             self.screen.w as f32 * self.ed.zoom,
             self.screen.h as f32 * self.ed.zoom,
         );
-        let y = if b.y + b.h + 215. < h {
+        let tallest = Palette::MAX_HEIGHT;
+        let y = if b.y + b.h + tallest + 16. < h {
             b.y + b.h + 12.
-        } else if b.y > 213. {
-            b.y - 211.
+        } else if b.y > tallest + 14. {
+            b.y - tallest - 12.
         } else {
-            h - 218.
+            h - tallest - 19.
         };
         Rect::new(
             (b.x + b.w * 0.5 - Palette::WIDTH / 2.).clamp(0., (w - Palette::WIDTH).max(0.)),
@@ -277,6 +298,7 @@ impl Ink {
             let exists = app.windows().contains(&id);
             if show && !exists {
                 if id == canvas() {
+                    self.ed.reset_ink();
                     self.placed = None
                 } else {
                     self.bar_height = 0.
@@ -437,6 +459,9 @@ impl Ink {
                 }
             }
             self.masks(ui);
+            if self.ed.native_ink() || self.ed.has_adjusted_ink() {
+                self.ed.sync_ink(SHEET, ui.window_size(), ui.scale_factor());
+            }
             let moving = self.ed.layer.dynamic();
             if moving {
                 ui.request_repaint_after(Duration::from_millis(16))
@@ -484,9 +509,11 @@ impl Ink {
             if self.ed.tool != Tool::Crop {
                 frame.rect(r, cpui::Color::hex(0).alpha(1. / 255.))
             }
-            self.ed
-                .layer
-                .draw(frame, r, self.ed.zoom, (0., 0.), Instant::now(), false);
+            if !self.ed.native_ink() {
+                self.ed
+                    .layer
+                    .draw(frame, r, self.ed.zoom, (0., 0.), Instant::now(), false);
+            }
             self.ed.handles(frame, r);
         }
     }
@@ -505,6 +532,7 @@ mod test {
         ed.pointer((80., 40.), true, false);
         ed.pointer((560., 280.), false, true);
         let id = ed.layer.marks[0].id;
+        let track = Palette::brightness_track(&ed).unwrap();
         let ctx = RefCell::new(Routing {
             size: (640, 320),
             layer: Some(ed.layer),
@@ -513,6 +541,8 @@ mod test {
             erase: vec![],
             scroll: 0.,
             slider: true,
+            brightness: None,
+            brightness_steps: 0.,
         });
         let ptr = std::ptr::from_ref(&ctx).cast();
         assert!(!right(ptr, 0.5, 0.5, true));
@@ -524,7 +554,13 @@ mod test {
         assert!(!wheel(ptr, 185., 86., 4.));
         assert!(wheel(ptr, 188., 62., 0.5));
         assert_eq!(ctx.borrow().scroll, 0.5);
+        ctx.borrow_mut().brightness = Some(track);
+        assert!(wheel(ptr, track.x + 5., track.y + 5., 2.));
+        assert_eq!(ctx.borrow().brightness_steps, 2.);
+        assert_eq!(ctx.borrow().scroll, 0.5);
+        assert!(!wheel(ptr, track.x - 5., track.y + 5., 2.));
         ctx.borrow_mut().slider = false;
+        assert!(!wheel(ptr, track.x + 5., track.y + 5., 2.));
         assert!(!wheel(ptr, 188., 62., 2.));
     }
 }

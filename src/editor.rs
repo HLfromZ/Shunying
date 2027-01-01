@@ -1,7 +1,8 @@
+pub(crate) mod hdr;
 mod preferences;
 use crate::scene::{Area, Scene, linear};
 use cpui_render::{Color, Font, Frame, Rect, Renderer, Stroke};
-pub use preferences::Preferences;
+pub use preferences::{ColorSlot, Preferences, RECENT_COLORS};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 pub type P = (f32, f32);
@@ -19,6 +20,7 @@ pub enum PathMode {
 #[serde(default)]
 pub struct Style {
     pub stroke: u32,
+    pub brightness: u16,
     pub width: f32,
     pub fill: bool,
     pub inside: u32,
@@ -36,6 +38,7 @@ impl Default for Style {
     fn default() -> Self {
         Self {
             stroke: INKS[0],
+            brightness: 100,
             width: 3.,
             fill: false,
             inside: 0x202630,
@@ -635,6 +638,8 @@ pub struct Editor {
     pub layer: Layer,
     pub revision: u64,
     pub live: bool,
+    pub hdr_enabled: bool,
+    ink_preview: hdr::Preview,
     pub sticky: bool,
     pub shift: bool,
     pub keep: bool,
@@ -669,6 +674,8 @@ impl Editor {
             },
             revision: 1,
             live: false,
+            hdr_enabled: true,
+            ink_preview: Default::default(),
             sticky: false,
             shift: false,
             keep: false,
@@ -911,6 +918,9 @@ impl Editor {
     }
     pub fn restyle(&mut self, batch: bool) {
         self.remember();
+        self.apply_style(batch)
+    }
+    fn apply_style(&mut self, batch: bool) {
         let tile = self.tool == Tool::Stamp && self.style.tiled;
         let target = if tile {
             self.tile_index()
@@ -923,8 +933,9 @@ impl Editor {
             if !batch {
                 self.checkpoint()
             }
+            let style = self.output_style();
             let m = &mut self.layer.marks[i];
-            m.style = self.style.clone();
+            m.style = style;
             m.color = self.style.stroke;
             m.width = self.style.width * m.scale;
             m.fill = if m.kind == Tool::Light {
@@ -941,8 +952,15 @@ impl Editor {
         }
         self.publish()
     }
+    fn output_style(&self) -> Style {
+        let mut style = self.style.clone();
+        if !self.hdr_enabled {
+            style.brightness = style.brightness.min(100);
+        }
+        style
+    }
     fn mark(&self, p: P) -> Mark {
-        let style = self.style.clone();
+        let style = self.output_style();
         Mark {
             kind: self.tool,
             id: self.next,
@@ -1261,7 +1279,9 @@ impl Editor {
         self.publish()
     }
     pub fn handles(&self, f: &mut Frame<'_>, clip: Rect) {
-        if let Some(p) = self.pending_text {
+        if let Some(p) = self.pending_text
+            && (!self.native_ink() || self.style.text.is_empty())
+        {
             let k = self.zoom;
             if self.style.text.is_empty() {
                 f.rect(
@@ -1425,8 +1445,10 @@ impl Editor {
                 f.rect(outside, black)
             }
         }
-        self.layer
-            .draw(f, r, self.zoom, self.offset, Instant::now(), false);
+        if !self.native_ink() {
+            self.layer
+                .draw(f, r, self.zoom, self.offset, Instant::now(), false);
+        }
         self.draw_guides(f);
         self.handles(f, r);
         let ink = Color::hex(crate::chrome::ACTIVE);
@@ -1493,6 +1515,19 @@ impl Editor {
         if self.layer.marks.is_empty() {
             return Ok(out);
         }
+        if self.layer.has_adjusted_ink() {
+            let clip = Rect::new(0., 0., a.w as f32, a.h as f32);
+            let plane = self.layer.raster(
+                clip,
+                clip,
+                1.,
+                (-(a.x as f32), -(a.y as f32)),
+                Instant::now(),
+                None,
+            )?;
+            plane.apply(&mut out);
+            return Ok(out);
+        }
         for m in &self.layer.marks {
             if let Some(patch) = &m.patch {
                 let b = pixels(m.bounds());
@@ -1533,6 +1568,14 @@ impl Editor {
 mod filter;
 
 impl Editor {
+    pub fn brightness_limit(&self) -> u16 {
+        if self.hdr_enabled { 400 } else { 100 }
+    }
+    pub fn adjust_brightness(&mut self, steps: i32) {
+        let max = self.brightness_limit();
+        let old = self.style.brightness.min(max);
+        self.style.brightness = (i32::from(old) + 5 * steps).clamp(10, i32::from(max)) as u16;
+    }
     pub fn fraction(&self) -> f32 {
         if self.tool == Tool::Light {
             self.layer.dim / 100.

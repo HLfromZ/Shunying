@@ -468,3 +468,47 @@ fn cursor_belongs_to_one_physical_screen_at_a_mixed_scale_boundary() {
     assert_eq!(b.local_point(0, 180), Some((0., 120.)));
     assert_eq!(b.local_point(99, 2160), None);
 }
+
+#[cfg(windows)]
+pub fn ink_white(title: &str) -> f32 {
+    let name = CString::new(title).unwrap();
+    let hwnd = unsafe { sy_hwnd(name.as_ptr()) };
+    crate::dx::window_white_scale(windows::Win32::Foundation::HWND(hwnd)).unwrap_or(1.)
+}
+
+// The platform compositor copies the pixels synchronously. Alpha stays in
+// [0, 1] even when Windows' display-specific SDR-white multiplier exceeds one.
+pub fn present_ink(
+    title: &str,
+    plane: Option<crate::editor::hdr::Plane>,
+    white: f32,
+    live: bool,
+) -> bool {
+    use half::{f16, slice::HalfFloatSliceExt};
+    unsafe extern "C" {
+        fn sy_present_ink(
+            name: *const c_char,
+            pixels: *const f16,
+            x: u32,
+            y: u32,
+            w: u32,
+            h: u32,
+            live: bool,
+        ) -> bool;
+    }
+    let name = CString::new(title).unwrap();
+    let Some(mut plane) = plane else {
+        return unsafe { sy_present_ink(name.as_ptr(), std::ptr::null(), 0, 0, 0, 0, live) };
+    };
+    if white != 1. {
+        for p in &mut plane.pixels {
+            for c in &mut p[..3] {
+                *c *= white;
+            }
+        }
+    }
+    let mut fp16 = vec![f16::ZERO; plane.pixels.len() * 4];
+    fp16.convert_from_f32_slice(plane.pixels.as_flattened());
+    let a = plane.area;
+    unsafe { sy_present_ink(name.as_ptr(), fp16.as_ptr(), a.x, a.y, a.w, a.h, live) }
+}

@@ -201,6 +201,7 @@ impl Studio {
         }
         let feed = if intent == Intent::Record {
             let mut ink = Ink::new(screen, area, true);
+            ink.ed.hdr_enabled = mode.hdr && mode.format != crate::settings::RecordingFormat::Gif;
             ink.ed.apply_preferences(&self.profile.annotations);
             let mut feed = ink.feed.clone();
             feed.wake = Some(app.waker());
@@ -296,6 +297,7 @@ pub(super) fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &mut Settings) -> 
     }
     let doc = s.workspace.is_some();
     let ed = &mut s.editor;
+    ed.hdr_enabled = prefs.hdr;
     let reported = ui.pointer();
     let p = if doc {
         crate::platform::local(STAGE, reported)

@@ -27,6 +27,8 @@ static bool install(NSWindow *window, CGImageRef image, bool hdr) {
     photo.contentsScale = window.backingScaleFactor;
     photo.contentsGravity = kCAGravityResize;
     if (hdr) {
+        // The captured pixels are already display-referred. Avoid a second roll-off on pins.
+        if (@available(macOS 15.0, *)) photo.toneMapMode=CAToneMapModeNever;
         // Older SDKs only declare wantsExtendedDynamicRangeContent.
 #if defined(__MAC_26_0) && __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_26_0
         if (@available(macOS 26.0, *)) {
@@ -110,4 +112,58 @@ void sy_image_frame(const char *name,float x,float y,float w,float h){
         break;
     }
     [CATransaction commit];
+}
+
+// Annotation values are premultiplied extended-linear sRGB. Keep them above the
+// frozen display but below CPUI's selection handles, toolbar and text cursor.
+static NSString *const inkName = @"Shunying.LinearInk";
+bool sy_present_ink(const char *title, const uint16_t *pixels, uint32_t x, uint32_t y,
+                    uint32_t width, uint32_t height, bool live) {
+    NSWindow *window=windowForTitle(title);
+    CALayer *root=window.contentView.layer;
+    if(!root)return false;
+    CALayer *ink=nil;
+    CALayer *photo=nil;
+    for(CALayer *layer in root.sublayers) {
+        if([layer.name isEqual:inkName])ink=layer;
+        if([layer.name isEqual:layerName])photo=layer;
+    }
+    if(!pixels){
+        [CATransaction begin];[CATransaction setDisableActions:YES];
+        [ink removeFromSuperlayer];
+        [CATransaction commit];
+        return true;
+    }
+    if(!photo && !live)return false;
+    NSData *data=[NSData dataWithBytes:pixels length:(size_t)width*height*8];
+    CGDataProviderRef provider=CGDataProviderCreateWithCFData((__bridge CFDataRef)data);
+    if(!provider)return false;
+    CGColorSpaceRef space=CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearSRGB);
+    // Declare the full slider range even when the window has no HDR backdrop.
+    CGImageRef frame=CGImageCreateWithContentHeadroom(4.f,width,height,16,64,(size_t)width*8,space,
+        kCGBitmapByteOrder16Little | kCGBitmapFloatComponents | kCGImageAlphaPremultipliedLast,
+        provider,NULL,false,kCGRenderingIntentDefault);
+    CGColorSpaceRelease(space);
+    CGDataProviderRelease(provider);
+    if(!frame)return false;
+    [CATransaction begin];[CATransaction setDisableActions:YES];
+    if(!ink){
+        ink=[CALayer layer];ink.name=inkName;ink.opaque=NO;
+        if (@available(macOS 15.0, *)) ink.toneMapMode=CAToneMapModeNever;
+#if defined(__MAC_26_0) && __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_26_0
+        if(@available(macOS 26.0,*)){ink.preferredDynamicRange=CADynamicRangeHigh;ink.contentsHeadroom=4.;}
+        else
+#endif
+        ink.wantsExtendedDynamicRangeContent=YES;
+        if(photo)[root insertSublayer:ink above:photo];
+        else [root insertSublayer:ink atIndex:0];
+    }
+    CGFloat scale=window.backingScaleFactor;
+    ink.contentsScale=scale;
+    CGFloat top=root.geometryFlipped ? y/scale : root.bounds.size.height-(y+height)/scale;
+    ink.frame=CGRectMake(x/scale,top,width/scale,height/scale);
+    ink.contents=(__bridge id)frame;
+    [CATransaction commit];
+    CGImageRelease(frame);
+    return true;
 }

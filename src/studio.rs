@@ -1105,6 +1105,7 @@ impl App for Studio {
                     && (ui.input().pressed || active.editor.area.is_none() && inside)
                 {
                     std::mem::swap(active, other);
+                    active.editor.apply_preferences(&self.profile.annotations);
                     active.editor.touch();
                     ui.focus_window();
                     other.editor.area = None;
@@ -1122,6 +1123,12 @@ impl App for Studio {
                 }
             }
             let done = canvas(ui, active, &mut self.profile);
+            if !active.record && (active.editor.has_adjusted_ink() || active.editor.native_ink()) {
+                let title = active.title();
+                active
+                    .editor
+                    .sync_ink(&title, ui.window_size(), ui.scale_factor());
+            }
             if !ui.input().down
                 && let Some(styles) = active.editor.changed_preferences()
             {

@@ -96,3 +96,7 @@ pub(super) fn actions(live: bool) -> &'static [ActionButton; 5] {
     ];
     if live { &LIVE } else { &CAPTURE }
 }
+
+pub(super) const BRIGHTNESS: u8 = 31;
+pub(super) const WHITE: u8 = 32;
+pub(super) const BRIGHT_END: u8 = 35;

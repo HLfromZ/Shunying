@@ -1,6 +1,6 @@
 use crate::{
     chrome::*,
-    editor::{Editor, INKS, TOOLS, Tool},
+    editor::{ColorSlot, Editor, INKS, TOOLS, Tool},
     studio::Intent,
 };
 use cpui::{Color, CursorIcon, IconName as Icon, Place, Rect, Style, Ui};
@@ -14,9 +14,10 @@ pub struct Palette {
     pub bounds: Option<Rect>,
     pub anchor: Option<(f32, f32)>,
     dragging: Option<((f32, f32), (f32, f32))>,
-    channel: u8,
+    channel: ColorSlot,
+    favorite_page: usize,
     context: Option<(Tool, Option<usize>)>,
-    field: String,
+    field: Option<String>,
     adjusting: bool,
     pub typing: bool,
     typing_text: bool,
@@ -24,6 +25,7 @@ pub struct Palette {
     pub allow_window: bool,
 }
 mod actions;
+mod colors;
 mod record;
 use actions::*;
 pub fn over_slider(x: f32, y: f32) -> bool {
@@ -66,6 +68,8 @@ fn slot(id: u8, r: Rect) -> Rect {
         ),
         WINDOW => (111., 8., 98., 34.),
         HANDLE => (504., 5., 108., 34.),
+        BRIGHTNESS => (134., r.h - 36., 216., 28.),
+        WHITE..=BRIGHT_END => (426. + (id - WHITE) as f32 * 55., r.h - 36., 50., 28.),
         _ => unreachable!("unknown toolbar slot"),
     };
     Rect::new(r.x + x, r.y + y, w, h)
@@ -85,6 +89,7 @@ fn label(i: u8, keys: &str) -> String {
         REDO => "重做".into(),
         CANCEL => "取消  Esc".into(),
         SLIDER => "拖动调节".into(),
+        BRIGHTNESS..=BRIGHT_END => crate::locale::t("标注亮度").into(),
         FILL => "切换填充".into(),
         _ => String::new(),
     }
@@ -191,13 +196,22 @@ fn enabled(i: u8, ed: &Editor, long: bool) -> bool {
     match i {
         FILL => matches!(ed.tool, Tool::Box | Tool::Oval | Tool::Text | Tool::Light),
         ACTION_START => ed.live || !long,
-        14..=18 => !matches!(ed.tool, Tool::Crop | Tool::Pixel | Tool::Blur | Tool::Light),
+        14..=18 => Palette::color_tool(ed),
         SLIDER => ed.tool != Tool::Crop,
         _ => true,
     }
 }
 impl Palette {
     pub const WIDTH: f32 = 656.;
+    pub const MAX_HEIGHT: f32 = 199. + 40. + colors::ROW;
+    fn color_tool(ed: &Editor) -> bool {
+        !(matches!(ed.tool, Tool::Crop | Tool::Light | Tool::Pixel | Tool::Blur)
+            || ed.tool == Tool::Pen && ed.style.mask != 0)
+    }
+    pub fn brightness_track(ed: &Editor) -> Option<Rect> {
+        Self::color_tool(ed)
+            .then(|| slot(BRIGHTNESS, Rect::new(0., 0., Self::WIDTH, Self::height(ed))))
+    }
     pub fn input(
         &mut self,
         ed: &mut Editor,
@@ -208,10 +222,11 @@ impl Palette {
     ) -> (Option<Intent>, bool) {
         let rec = recording.is_some();
         let context = (ed.tool, ed.selected());
+        self.clamp_favorite_page(ed);
         if self.context != Some(context) {
             self.context = Some(context);
-            self.channel = 0;
-            self.field.clear();
+            self.channel = ColorSlot::Stroke;
+            self.field = None;
             self.typing_text = false;
         }
         self.typing = false;
@@ -299,6 +314,15 @@ impl Palette {
         }
         let old = self.hot;
         self.hot = p.and_then(|pt| {
+            if !rec && Self::color_tool(ed) {
+                if let Some(id) = self.color_control(ed, pt, r) {
+                    return Some(id);
+                }
+                let end = if ed.hdr_enabled { BRIGHT_END } else { WHITE };
+                if let Some(id) = (BRIGHTNESS..=end).find(|&id| hit(slot(id, r), pt)) {
+                    return Some(id);
+                }
+            }
             (if rec {
                 FULL..=if self.allow_window {
                     WINDOW
@@ -327,6 +351,17 @@ impl Palette {
         if !ed.live && self.hot == Some(SLIDER) && ui.input().scroll != 0. {
             ed.adjust(-ui.input().scroll.signum());
         }
+        if !ed.live && self.hot == Some(BRIGHTNESS) && ui.input().scroll != 0. {
+            ed.adjust_brightness(-ui.input().scroll.signum() as i32);
+        }
+        if self.pressed == Some(BRIGHTNESS)
+            && let Some((px, _)) = p
+        {
+            let track = slot(BRIGHTNESS, r);
+            let t = ((px - track.x) / track.w).clamp(0., 1.);
+            let limit = ed.brightness_limit();
+            ed.style.brightness = 10 + 5 * (t * ((limit - 10) / 5) as f32).round() as u16;
+        }
         if self.pressed == Some(SLIDER)
             && let Some((px, _)) = p
         {
@@ -334,6 +369,7 @@ impl Palette {
             let t = ((px - b.x) / b.w).clamp(0., 1.);
             ed.set_fraction(t);
         }
+        let mut picked = None;
         if let Some(config) = recording {
             let before = *config;
             used |= self.press_position.is_some_and(|at| hit(r, at));
@@ -343,11 +379,14 @@ impl Palette {
                 ed.touch()
             }
         } else if r.h > 91. {
-            self.extra(ui, ed, r, p);
+            picked = self.extra(ui, ed, r, p);
         }
         if old_style != ed.style || old_dim != ed.layer.dim {
             ed.restyle(self.adjusting);
             self.adjusting = ui.input().down
+        }
+        if let Some(rgb) = picked {
+            self.assign(ed, rgb)
         }
         if !ui.input().down {
             self.adjusting = false
@@ -362,8 +401,8 @@ impl Palette {
                 let intent = match i {
                     0..=10 => {
                         ed.choose(TOOLS[i as usize].0);
-                        self.channel = 0;
-                        self.field.clear();
+                        self.channel = ColorSlot::Stroke;
+                        self.field = None;
                         None
                     }
                     UNDO | REDO => {
@@ -371,9 +410,17 @@ impl Palette {
                         None
                     }
                     CANCEL | CANCEL_RECORD => Some(Intent::Cancel),
+                    WHITE..=BRIGHT_END => {
+                        ed.style.brightness = u16::from(i - WHITE + 1) * 100;
+                        ed.restyle(false);
+                        None
+                    }
                     14..=18 => {
                         self.assign(ed, INKS[(i - 14) as usize]);
-                        ed.restyle(false);
+                        None
+                    }
+                    colors::FAVORITE..=colors::LAST => {
+                        self.color_action(ed, i);
                         None
                     }
                     FILL => {
@@ -381,8 +428,12 @@ impl Palette {
                             ed.style.oval = !ed.style.oval
                         } else {
                             ed.style.fill = !ed.style.fill;
-                            self.channel = if ed.style.fill { 1 } else { 0 };
-                            self.field.clear();
+                            self.channel = if ed.style.fill {
+                                ColorSlot::Fill
+                            } else {
+                                ColorSlot::Stroke
+                            };
+                            self.field = None;
                         }
                         ed.restyle(false);
                         None
@@ -481,6 +532,49 @@ impl Palette {
             }
             return;
         }
+        if Self::color_tool(ed) {
+            self.draw_colors(c, ed, r);
+            let track = cell(BRIGHTNESS);
+            let y = track.y + 14.;
+            c.tile(Rect::new(r.x + 12., track.y - 5., r.w - 24., 1.), EDGE);
+            c.text(
+                r.x + 15.,
+                y,
+                if ed.hdr_enabled {
+                    "HDR 亮度"
+                } else {
+                    "SDR 亮度"
+                },
+                13.,
+                QUIET,
+            );
+            let max = ed.brightness_limit();
+            let level = ed.style.brightness.min(max);
+            c.track(track, (level - 10) as f32 / (max - 10) as f32);
+            c.center(
+                Rect::new(track.x + track.w + 8., track.y, 62., track.h),
+                &format!("{level}%"),
+                13.,
+                ACTIVE,
+            );
+            for i in WHITE..=BRIGHT_END {
+                let b = cell(i);
+                let preset = u16::from(i - WHITE + 1) * 100;
+                if preset == level {
+                    c.button(b, CHOSEN)
+                } else if hovered(i) {
+                    c.button(b, HOVER)
+                }
+                let color = if preset > max {
+                    BAR_EDGE
+                } else if preset == level {
+                    ACTIVE
+                } else {
+                    LETTER
+                };
+                c.center(b, &format!("{}×", preset / 100), 14., color);
+            }
+        }
         for offset in [45., 193., 306., 420.] {
             c.tile(Rect::new(r.x + offset, r.y + 12., 1., 20.), EDGE);
         }
@@ -543,6 +637,8 @@ impl Palette {
             .map(|id| {
                 if (ACTION_START..=ACTION_END).contains(&id) {
                     actions(ed.live)[(id - ACTION_START) as usize].tip()
+                } else if (colors::FAVORITE..=colors::LAST).contains(&id) {
+                    self.color_tip(ed, id)
                 } else if ed.live && id == 0 {
                     "鼠标指针".into()
                 } else {
@@ -600,23 +696,7 @@ impl Palette {
                     let swatch = INKS[(i - 14) as usize];
                     let b = cell(i);
                     let chosen = self.colour(ed) == swatch;
-                    if chosen || hovered(i) {
-                        c.f.stroke_rounded(
-                            Rect::new(b.x - 1., b.y - 1., 22., 22.),
-                            6.,
-                            cpui_render::StrokeStyle::new(1.25),
-                            Color::hex(if chosen { LETTER } else { QUIET }),
-                            c.clip,
-                        );
-                    }
-                    c.f.rounded(
-                        Rect::new(b.x + 1.5, b.y + 1.5, 17., 17.),
-                        4.,
-                        Color::hex(swatch),
-                    );
-                    if chosen {
-                        c.icon(Glyph::Tick, b.x + 10., b.y + 10., INK)
-                    }
+                    colors::chip(c, b, swatch, chosen, hovered(i));
                 }
             } else {
                 c.text(
@@ -693,29 +773,33 @@ impl Palette {
 
 impl Palette {
     pub fn height(ed: &Editor) -> f32 {
-        match ed.tool {
+        let base = match ed.tool {
             Tool::Crop | Tool::Light => 91.,
             Tool::Text => 199.,
             Tool::Stamp => 171.,
             _ => 132.,
+        };
+        if Self::color_tool(ed) {
+            base + 40. + colors::ROW
+        } else {
+            base
         }
     }
     fn colour(&self, ed: &Editor) -> u32 {
-        match self.channel {
-            1 if ed.style.fill => ed.style.inside,
-            2 => ed.style.outline.unwrap_or(ed.style.stroke),
-            _ => ed.style.stroke,
-        }
+        self.channel.read(&ed.style)
     }
     fn assign(&mut self, ed: &mut Editor, c: u32) {
-        match self.channel {
-            1 if ed.style.fill => ed.style.inside = c,
-            2 => ed.style.outline = Some(c),
-            _ => ed.style.stroke = c,
-        }
-        self.field = format!("{c:06X}");
+        ed.pick_color(self.channel, c);
+        self.field = Some(format!("{c:06X}"));
     }
-    fn extra(&mut self, ui: &mut Ui<'_>, ed: &mut Editor, r: Rect, pointer: Option<(f32, f32)>) {
+    fn extra(
+        &mut self,
+        ui: &mut Ui<'_>,
+        ed: &mut Editor,
+        r: Rect,
+        pointer: Option<(f32, f32)>,
+    ) -> Option<u32> {
+        let mut picked = None;
         // On Windows the backing surface can deliver a click before CPUI gets
         // a cursor-moved event. Use the same local coordinates as the canvas.
         let pressed = self.press_position;
@@ -783,63 +867,74 @@ impl Palette {
                             .text_size(12);
                         return;
                     }
-                    for (i, name) in ["主色", "填充色", "描边色"].iter().enumerate() {
-                        if (i == 1 && !ed.style.fill) || (i == 2 && tool != Tool::Text) {
+                    if !Self::color_tool(ed) {
+                        return;
+                    }
+                    for (channel, name) in [
+                        (ColorSlot::Stroke, "主色"),
+                        (ColorSlot::Fill, "填充色"),
+                        (ColorSlot::Outline, "描边色"),
+                    ] {
+                        if (channel == ColorSlot::Fill && !ed.style.fill)
+                            || (channel == ColorSlot::Outline && tool != Tool::Text)
+                        {
                             continue;
                         }
                         let b = ui
-                            .button(if i == 1 && tool.entry() {
+                            .button(if channel == ColorSlot::Fill && tool.entry() {
                                 "底色"
                             } else {
-                                *name
+                                name
                             })
                             .small();
                         if clicked(
-                            &(if self.channel == i as u8 {
+                            &(if self.channel == channel {
                                 b.primary()
                             } else {
                                 b.ghost()
                             })
                             .response(),
                         ) {
-                            self.channel = i as u8;
-                            if i == 2 && ed.style.outline.is_none() {
-                                ed.style.outline = Some(0x101820)
+                            self.channel = channel;
+                            // The color row is drawn separately from the input controls.
+                            ed.touch();
+                            if channel == ColorSlot::Outline && ed.style.outline.is_none() {
+                                ed.set_outline(Some(0x101820))
                             }
-                            self.field = format!("{:06X}", self.colour(ed))
+                            self.field = None
                         }
                     }
                     if tool == Tool::Text
                         && ed.style.outline.is_some()
                         && clicked(&ui.button(crate::locale::t("无描边")).small().response())
                     {
-                        ed.style.outline = None;
-                        self.channel = 0;
-                        self.field.clear()
+                        ed.set_outline(None);
+                        self.channel = ColorSlot::Stroke;
+                        self.field = None
                     }
-                    if self.field.is_empty() {
-                        self.field = format!("{:06X}", self.colour(ed))
+                    // An empty edit is intentional. Only populate an untouched field.
+                    let field = self
+                        .field
+                        .get_or_insert_with(|| format!("{:06X}", self.channel.read(&ed.style)));
+                    let edit = ui.text_input(field).w(90).placeholder("HEX").response();
+                    if edit.changed() {
+                        ed.touch()
                     }
-                    let edit = ui
-                        .text_input(&mut self.field)
-                        .w(90)
-                        .placeholder("HEX")
-                        .response();
                     self.typing = edit.focused();
                     if clicked(&edit) && !edit.focused() {
                         ui.focus(&edit);
                     }
                     let enter = edit.submitted();
                     if (clicked(&ui.button(crate::locale::t("应用")).small().response()) || enter)
-                        && let Some(rgb) = hex(&self.field)
+                        && let Some(rgb) = hex(field)
                     {
-                        self.assign(ed, rgb)
+                        picked = Some(rgb)
                     }
                     for &rgb in &[0x0b0e14, 0xc5abf8, 0xfe9e48] {
                         ui.container(Style::row().bg(Color::hex(rgb)).rounded(4))
                             .children(|ui| {
                                 if clicked(&ui.button(" ").small().ghost().w(23).response()) {
-                                    self.assign(ed, rgb)
+                                    picked = Some(rgb)
                                 }
                             });
                     }
@@ -932,11 +1027,13 @@ impl Palette {
                     });
                 }
             });
+        picked
     }
 }
 fn hex(s: &str) -> Option<u32> {
-    let s = s.trim().trim_start_matches('#');
-    if s.len() != 6 {
+    let s = s.trim();
+    let s = s.strip_prefix('#').unwrap_or(s);
+    if s.len() != 6 || !s.bytes().all(|v| v.is_ascii_hexdigit()) {
         return None;
     }
     u32::from_str_radix(s, 16).ok()
