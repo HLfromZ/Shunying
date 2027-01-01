@@ -458,10 +458,9 @@ impl GraphicsStream {
         let session = pool.CreateCaptureSession(&item)?;
 
         session.SetIsCursorCaptureEnabled(cursor)?;
-        if fps > 0 {
-            let result = borderless(&session);
-            crate::studio::trace(format!("recording borderless={result:?}"));
-        }
+        // Single frames (fps == 0) also start a WGC session. Configure it
+        // before the first frame, including the recording selection preview.
+        let border = borderless(&session);
         if fps > 30 {
             // Allow the display to produce another frame while the previous
             // texture is being copied. Older Windows builds lack this hint.
@@ -493,6 +492,12 @@ impl GraphicsStream {
             _apartment,
         };
         stream.session.StartCapture()?;
+        if std::env::var_os("SHUNYING_TRACE").is_some() {
+            crate::studio::trace(format!(
+                "WGC fps={fps} cursor={cursor} borderless={border:?} border_required={:?}",
+                stream.session.IsBorderRequired()
+            ));
+        }
         Ok(stream)
     }
     fn next(&self, timeout_ms: u64) -> Result<Option<(Direct3D11CaptureFrame, ID3D11Texture2D)>> {
