@@ -14,6 +14,7 @@ mod media;
 #[cfg(feature = "installed")]
 mod migration;
 mod movie_ink;
+mod naming;
 mod palette;
 mod panorama;
 mod picker;
@@ -22,6 +23,7 @@ mod platform;
 mod png_output;
 mod reader_process;
 mod recognition;
+mod saved;
 mod scene;
 mod settings;
 mod shell;
@@ -188,6 +190,10 @@ fn entry() -> Result<String, String> {
                 Some(Duration::from_secs(secs)),
                 Default::default(),
             )
+            .and_then(|saved| match saved.warning {
+                Some(warning) => Err(format!("{warning} · {}", saved.path.display())),
+                None => Ok(saved.message),
+            })
         }
         _ => {
             Err("支持 --screens、--bench、--capture、--record、--chart、--ocr 和 --inspect".into())

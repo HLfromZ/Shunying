@@ -127,7 +127,7 @@ enum Reply {
     ),
     Text(String),
     SaveAs(crate::browser::SaveAs),
-    Done(String),
+    Done(crate::saved::Saved),
 }
 type Job = Result<Reply, String>;
 #[derive(Clone, Copy)]
@@ -155,6 +155,8 @@ struct Studio {
     persisted: Settings,
     history: crate::archive::Writer,
     pending_save: Option<crate::browser::WriteImage>,
+    save_return: Option<(Page, bool)>,
+    popup: Option<crate::saved::Popup>,
     panel: Panel,
     keys: Option<settings::Keys>,
     listen: Option<usize>,
@@ -313,6 +315,8 @@ impl Studio {
             persisted: profile.clone(),
             history: Default::default(),
             pending_save: None,
+            save_return: None,
+            popup: None,
             panel: Panel::default(),
             keys: None,
             listen: None,
@@ -453,12 +457,17 @@ impl Studio {
                     if let Some(ink) = &mut self.desk
                         && (ink.toolbar || ink.ed.tool != Tool::Crop || ink.screen.id == target.id)
                     {
+                        if ink.suspended {
+                            ink.ed.apply_preferences(&self.profile.annotations)
+                        }
                         ink.toggle()
                     } else {
                         if let Some(ink) = &mut self.desk {
                             ink.pause()
                         }
-                        self.desk = Some(Ink::new(target, Area::all(target.w, target.h), false));
+                        let mut ink = Ink::new(target, Area::all(target.w, target.h), false);
+                        ink.ed.apply_preferences(&self.profile.annotations);
+                        self.desk = Some(ink);
                     }
                     if app.is_window_visible(Window::MAIN) {
                         app.hide_window(Window::MAIN)
@@ -543,6 +552,9 @@ impl Studio {
         if !matches!(action, Action::Shot | Action::Film) {
             return;
         }
+        if self.popup.take().is_some() {
+            app.close_window(crate::saved::window())
+        }
         self.start_capture(app, action == Action::Film)
     }
     fn receive(&mut self, app: &mut AppControl<'_>, reply: Job) {
@@ -583,7 +595,8 @@ impl Studio {
                     active.editor.touch();
                     active.screen_image = result.screen_image;
                     self.others = std::mem::take(&mut result.companions);
-                    for s in &self.others {
+                    for s in &mut self.others {
+                        s.editor.apply_preferences(&self.profile.annotations);
                         s.open(app)
                     }
                     self.todo = queued.or(self.todo);
@@ -601,8 +614,10 @@ impl Studio {
             Ok(Reply::Editor(mut session)) => {
                 self.status = "拖动选择范围 · F 全屏".into();
                 self.others = std::mem::take(&mut session.companions);
+                session.editor.apply_preferences(&self.profile.annotations);
                 session.open(app);
-                for s in &self.others {
+                for s in &mut self.others {
+                    s.editor.apply_preferences(&self.profile.annotations);
                     s.open(app)
                 }
                 self.editor = Some(*session);
@@ -633,10 +648,19 @@ impl Studio {
                 self.notice(app, "识别完成，可编辑或复制结果".into());
             }
             Ok(Reply::SaveAs(dialog)) => {
-                self.page = Page::Save(dialog);
+                let page = std::mem::replace(&mut self.page, Page::Save(dialog));
+                self.save_return = Some((page, app.is_window_visible(Window::MAIN)));
                 Self::show(app)
             }
-            Ok(Reply::Done(text)) => self.notice(app, text),
+            Ok(Reply::Done(saved)) => {
+                trace(saved.message.clone());
+                self.status = saved.message.clone();
+                self.popup = Some(crate::saved::Popup::show(
+                    app,
+                    saved,
+                    self.profile.saved_seconds,
+                ));
+            }
         }
     }
     fn operate(&mut self, app: &mut AppControl<'_>, op: Operation, item: Item) {
@@ -697,6 +721,7 @@ impl Studio {
             Page::Home => Tab::Desk,
             Page::Prefs(p) if p.other => Tab::Recognition,
             Page::Prefs(_) => Tab::Capture,
+            Page::Naming(_) => Tab::Naming,
             Page::Library(_) => Tab::Library,
             Page::Text(_) => Tab::Result,
             Page::Save(_) => Tab::Save,
@@ -725,6 +750,7 @@ impl Studio {
                 prefs.other = dest == Tab::Recognition;
                 Page::Prefs(prefs)
             }
+            Tab::Naming => Page::Naming(self.profile.names.clone()),
             Tab::Library => Page::Library(Library::open(&self.dir)),
             _ => Page::Home,
         };
@@ -801,7 +827,11 @@ impl Studio {
             Page::Home => {}
             Page::Save(save) => {
                 if let Some(finish) = save.ui(ui) {
-                    self.page = Page::Home;
+                    let (page, visible) = self.save_return.take().unwrap_or((Page::Home, false));
+                    self.page = page;
+                    if !visible {
+                        ui.hide_window()
+                    }
                     ui.request_repaint();
                     if let Some(file) = finish {
                         self.pending_save = Some(file);
@@ -814,6 +844,13 @@ impl Studio {
                 if let Some((op, path)) = list.ui(ui, &self.dir) {
                     self.task = Some((op, Item::File(path)));
                     ui.waker().wake()
+                }
+                return;
+            }
+            Page::Naming(names) => {
+                if names.ui(ui, &mut self.profile) {
+                    self.page = Page::Home;
+                    ui.request_repaint()
                 }
                 return;
             }
@@ -875,13 +912,9 @@ use capture::freeze;
 use capture::{canvas, ready};
 use output::output;
 pub(crate) fn open_dir(p: &std::path::Path) {
-    let _ = std::process::Command::new(if cfg!(windows) {
-        "explorer.exe"
-    } else {
-        "open"
-    })
-    .arg(p)
-    .spawn();
+    if let Err(e) = crate::platform::open_path(p, false) {
+        trace(format!("open folder failed {e}"))
+    }
 }
 
 pub(crate) fn shortcut(ui: &Ui<'_>, letter: char) -> bool {
@@ -1008,6 +1041,13 @@ impl App for Studio {
     }
     fn ui(&mut self, ui: &mut Ui<'_>) {
         let id = ui.window();
+        if id == crate::saved::window() {
+            if self.popup.as_mut().is_none_or(|p| p.ui(ui)) {
+                self.popup = None;
+                ui.close_window()
+            }
+            return;
+        }
         if id == panorama::frame_id() {
             if let Some(ctrl) = &mut self.panorama {
                 if !ctrl.attach_frame(ui) {
@@ -1033,7 +1073,13 @@ impl App for Studio {
         if live::is_live(id) {
             let keys = self.profile.hotkeys.tools.clone();
             if let Some(ink) = self.active_ink() {
-                ink.ui(ui, &keys)
+                ink.ui(ui, &keys);
+                if !ui.input().down
+                    && let Some(styles) = ink.ed.changed_preferences()
+                {
+                    self.profile.annotations = styles;
+                    self.persist();
+                }
             } else {
                 ui.close_window()
             }
@@ -1075,7 +1121,13 @@ impl App for Studio {
                     return;
                 }
             }
-            if let Some(done) = canvas(ui, active, &self.profile) {
+            let done = canvas(ui, active, &mut self.profile);
+            if !ui.input().down
+                && let Some(styles) = active.editor.changed_preferences()
+            {
+                self.profile.annotations = styles;
+            }
+            if let Some(done) = done {
                 if done == Intent::Ocr && active.readout.is_none() {
                     active.reader.show();
                     ui.request_repaint()
@@ -1083,6 +1135,12 @@ impl App for Studio {
                     self.todo = Some(done);
                     ui.waker().wake()
                 }
+            }
+            if !ui.input().down
+                && (self.profile.recording != self.persisted.recording
+                    || self.profile.annotations != self.persisted.annotations)
+            {
+                self.persist()
             }
         } else if id == pin::popup() {
             if let Some(p) = self.pins.iter_mut().find(|p| Some(p.id) == self.menu_pin) {
@@ -1162,9 +1220,13 @@ impl App for Studio {
         }
     }
     fn close_requested(&mut self, window: Window) -> bool {
+        if window == crate::saved::window() {
+            self.popup = None;
+            return true;
+        }
         if window == Window::MAIN {
             if matches!(self.page, Page::Save(_)) {
-                self.page = Page::Home;
+                self.page = self.save_return.take().map(|v| v.0).unwrap_or(Page::Home);
                 self.pending_save = None;
             }
             self.listen = None;
@@ -1235,7 +1297,9 @@ mod screens_test {
                 click(&mut studio, x, 105.);
                 assert_eq!(studio.action.take(), Some(op));
             }
-            click(&mut studio, 66., 305.);
+            click(&mut studio, 66., 267.);
+            assert_eq!(studio.tab(), Tab::Naming);
+            click(&mut studio, 66., 346.);
             assert_eq!(studio.tab(), Tab::Keys);
             click(&mut studio, 68., 107.);
             assert_eq!(studio.tab(), Tab::Desk);
@@ -1315,6 +1379,8 @@ mod screens_test {
         }
         studio.page = Page::Library(Library::open(&home));
         render(&mut studio, "many");
+        studio.page = Page::Naming(studio.profile.names.clone());
+        render(&mut studio, "naming");
         studio.page = Page::Prefs(Preferences::new(&studio.profile));
         render(&mut studio, "preferences");
         if let Page::Prefs(p) = &mut studio.page {

@@ -8,6 +8,7 @@ pub enum Page {
     Save(SaveAs),
     Library(crate::archive::Library),
     Prefs(Preferences),
+    Naming(crate::naming::Names),
     Text(Results),
 }
 pub struct Preferences {
@@ -408,16 +409,18 @@ impl SaveAs {
             note: String::new(),
         }
     }
+    pub(crate) fn suggest(mut self, rule: &crate::naming::Rule) -> Result<Self, String> {
+        let path = rule.destination(&self.root, self.ext)?;
+        self.stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+        Ok(self)
+    }
     pub(crate) fn with_history(mut self, history: Option<crate::archive::Pending>) -> Self {
         self.history = history;
         self
     }
     fn path(&self) -> Result<PathBuf, String> {
         let stem = self.stem.trim();
-        if stem.is_empty()
-            || stem.contains(['/', '\\', '\0', '<', '>', ':', '"', '|', '?', '*'])
-            || stem.ends_with('.')
-        {
+        if !crate::naming::valid(stem) {
             return Err("文件名无效".into());
         }
         let name = if stem
@@ -502,7 +505,7 @@ impl SaveAs {
     }
 }
 impl WriteImage {
-    pub fn write(self) -> Result<String, String> {
+    pub fn write(self) -> Result<crate::saved::Saved, String> {
         use std::{fs::File, io::Write};
         let path = &self.path;
         let mut target = File::create_new(path).map_err(|e| e.to_string())?;
@@ -516,14 +519,23 @@ impl WriteImage {
             && let Err(e) = entry.commit(&self.bytes)
         {
             crate::studio::trace(format!("history write failed {e}"));
-            return Ok(format!("图片已保存，历史副本写入失败 · {}", path.display()));
+            return Ok(crate::saved::Saved {
+                path: self.path.clone(),
+                warning: Some("已保存 · 历史写入失败"),
+                message: format!("图片已保存，历史副本写入失败 · {}", path.display()),
+            });
         }
-        Ok(format!(
+        let message = format!(
             "已保存  {} × {}   {}",
             self.dimensions.0,
             self.dimensions.1,
             path.display()
-        ))
+        );
+        Ok(crate::saved::Saved {
+            path: self.path,
+            warning: None,
+            message,
+        })
     }
 }
 #[cfg(test)]

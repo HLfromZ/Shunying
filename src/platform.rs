@@ -189,3 +189,37 @@ pub fn image_frame(title: &str, r: cpui::Rect, size: (f32, f32)) {
         }
     }
 }
+
+pub fn open_path(path: &std::path::Path, reveal: bool) -> Result<(), String> {
+    let full = std::path::absolute(path).map_err(|e| e.to_string())?;
+    if !full.try_exists().map_err(|e| e.to_string())? {
+        return Err("文件或目录已移动".into());
+    }
+    #[cfg(target_os = "macos")]
+    let ok = {
+        unsafe extern "C" {
+            fn sy_open_path(path: *const c_char, reveal: bool) -> bool;
+        }
+        let name = CString::new(full.as_os_str().as_encoded_bytes()).map_err(|e| e.to_string())?;
+        unsafe { sy_open_path(name.as_ptr(), reveal) }
+    };
+    #[cfg(windows)]
+    let ok = {
+        use std::os::windows::ffi::OsStrExt;
+        unsafe extern "C" {
+            fn sy_open_path(path: *const u16, reveal: bool) -> bool;
+        }
+        let name: Vec<_> = full
+            .as_os_str()
+            .encode_wide()
+            .map(|ch| if ch == b'/' as u16 { b'\\' as u16 } else { ch })
+            .chain([0])
+            .collect();
+        unsafe { sy_open_path(name.as_ptr(), reveal) }
+    };
+    if ok {
+        Ok(())
+    } else {
+        Err("无法打开，请检查默认应用".into())
+    }
+}

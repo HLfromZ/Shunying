@@ -379,7 +379,7 @@ impl Ink {
                 self.bar_height = r.h;
             }
             let p = platform::local(BAR, ui.pointer());
-            if let (Some(Intent::Cancel), _) = self.tools.input(&mut self.ed, ui, p, false, false) {
+            if let (Some(Intent::Cancel), _) = self.tools.input(&mut self.ed, ui, p, None, false) {
                 self.toggle()
             }
             if !self.tools.typing {

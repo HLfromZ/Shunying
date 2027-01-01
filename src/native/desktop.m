@@ -1,4 +1,5 @@
 #import <AppKit/AppKit.h>
+#include "local_time.h"
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <Vision/Vision.h>
 #import <pthread.h>
@@ -446,4 +447,15 @@ int sy_login(int enable){
 }
 void sy_language(uint8_t *dst,int n){
  [NSLocale.preferredLanguages.firstObject getCString:(char *)dst maxLength:n encoding:NSUTF8StringEncoding];
+}
+
+bool sy_open_path(const char *path, bool reveal) {
+    @autoreleasepool {
+        NSString *name=[NSString stringWithUTF8String:path];
+        if(!name || !name.isAbsolutePath)return false;
+        NSURL *url=[NSURL fileURLWithPath:name];
+        if(!reveal)return [NSWorkspace.sharedWorkspace openURL:url];
+        [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[url]];
+        return true;
+    }
 }

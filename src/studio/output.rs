@@ -33,7 +33,9 @@ pub(super) fn save(
     (w, h): (u32, u32),
     history: Option<Pending>,
 ) -> Job {
-    let target = SaveAs::new(p.output(home), p.png, bytes, w, h).with_history(history);
+    let target = SaveAs::new(p.output(home), p.png, bytes, w, h)
+        .suggest(&p.names.screenshot)?
+        .with_history(history);
     if p.ask_name {
         Ok(Reply::SaveAs(target))
     } else {

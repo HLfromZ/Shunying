@@ -30,6 +30,7 @@ pub enum Tab {
     Desk,
     Library,
     Capture,
+    Naming,
     Recognition,
     Keys,
     Result,
@@ -276,6 +277,7 @@ pub fn rail(ui: &mut Ui<'_>, current: Tab, active: bool) -> Option<Choice> {
             (Tab::Desk, Icon::Home, "工作台"),
             (Tab::Library, Icon::History, "截图历史"),
             (Tab::Capture, Icon::Settings, "截图与保存"),
+            (Tab::Naming, Icon::FileText, "命名与提示"),
             (Tab::Recognition, Icon::Globe, "识别与语言"),
             (Tab::Keys, Icon::Keyboard, "快捷键"),
         ] {

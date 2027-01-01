@@ -268,6 +268,41 @@ pub struct Encoder {
     hdr: bool,
 }
 
+// A recording can outlive the name check at start. Publish exclusively
+// even when another application creates the chosen path during recording.
+fn publish(src: &Path, requested: &Path) -> Result<PathBuf, String> {
+    let mut target = requested.to_owned();
+    for n in 1u32.. {
+        match fs::hard_link(src, &target) {
+            Ok(()) => return Ok(target),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            // Removable media may not support hard links.
+            Err(_) => match File::create_new(&target) {
+                Ok(mut file) => {
+                    if let Err(error) =
+                        File::open(src).and_then(|mut input| std::io::copy(&mut input, &mut file))
+                    {
+                        drop(file);
+                        let _ = fs::remove_file(target);
+                        return Err(error.to_string());
+                    }
+                    return Ok(target);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(e.to_string()),
+            },
+        }
+        let mut name = requested.file_stem().ok_or("无效的录制文件名")?.to_owned();
+        name.push(format!("_{n}"));
+        if let Some(ext) = requested.extension() {
+            name.push(".");
+            name.push(ext)
+        }
+        target = requested.with_file_name(name);
+    }
+    unreachable!()
+}
+
 impl Encoder {
     pub fn open(path: PathBuf, r: Region, options: RecordingConfig) -> Result<Self, String> {
         let exe = executable()?;
@@ -497,7 +532,10 @@ impl Encoder {
         Ok(())
     }
 
-    pub fn finish(mut self, elapsed: std::time::Duration) -> Result<PathBuf, String> {
+    pub fn finish(
+        mut self,
+        elapsed: std::time::Duration,
+    ) -> Result<(PathBuf, Option<&'static str>), String> {
         self.finish_video(elapsed)?;
         let no_mic_data = self
             .audio
@@ -537,22 +575,15 @@ impl Encoder {
             }
             let status = cmd.arg(&final_path).output().map_err(|e| e.to_string())?;
             if !status.status.success() {
-                fs::rename(&self.encoded, &self.destination).map_err(|e| e.to_string())?;
-                return Err(format!(
-                    "Audio mux failed. Video saved at {}",
-                    self.destination.display()
+                return Ok((
+                    publish(&self.encoded, &self.destination)?,
+                    Some("已保存 · 音频合并失败"),
                 ));
             }
             self.encoded = final_path;
         }
-        fs::rename(&self.encoded, &self.destination).map_err(|e| e.to_string())?;
-        if no_mic_data {
-            return Err(format!(
-                "No microphone data · {}",
-                self.destination.display()
-            ));
-        }
-        Ok(self.destination.clone())
+        let path = publish(&self.encoded, &self.destination)?;
+        Ok((path, no_mic_data.then_some("已保存 · 未收到麦克风声音")))
     }
 }
 
@@ -571,4 +602,19 @@ impl Drop for Encoder {
         self.audio.clear();
         let _ = fs::remove_dir_all(&self.workspace);
     }
+}
+
+#[test]
+fn late_collision_keeps_both_files() {
+    let dir = crate::settings::file(&std::env::temp_dir(), "video-name");
+    std::fs::create_dir(&dir).unwrap();
+    let dest = dir.join("录制 甲.mp4");
+    let src = dir.join("capture.tmp");
+    fs::write(&src, b"video").unwrap();
+    fs::write(&dest, b"existing").unwrap();
+    let final_path = publish(&src, &dest).unwrap();
+    assert_eq!(final_path, dir.join("录制 甲_1.mp4"));
+    assert_eq!(fs::read(&dest).unwrap(), b"existing");
+    assert_eq!(fs::read(&final_path).unwrap(), b"video");
+    fs::remove_dir_all(dir).unwrap();
 }

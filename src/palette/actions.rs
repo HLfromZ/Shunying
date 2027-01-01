@@ -39,7 +39,7 @@ impl ActionButton {
         match self.command {
             Command::Finish(intent) => return Some(intent),
             Command::Pointer => editor.choose(Tool::Crop),
-            Command::Sticky => editor.sticky = !editor.sticky,
+            Command::Sticky => editor.toggle_sticky(),
             Command::Clear => editor.clear(false),
             Command::Delete => editor.delete(),
         }

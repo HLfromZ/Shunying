@@ -24,6 +24,7 @@ pub struct Palette {
     pub allow_window: bool,
 }
 mod actions;
+mod record;
 use actions::*;
 pub fn over_slider(x: f32, y: f32) -> bool {
     hit(slot(SLIDER, Rect::new(0., 0., 0., 0.)), (x, y))
@@ -47,8 +48,22 @@ fn slot(id: u8, r: Rect) -> Rect {
         ACTION_END => (566., 51., 80., 32.),
         ACTION_START..=24 => (344. + 54. * (id - ACTION_START) as f32, 51., 54., 32.),
         FULL => (8., 8., 96., 34.),
-        RECORD => (if cfg!(windows) { 112. } else { r.w - 132. }, 8., 124., 34.),
-        CANCEL_RECORD => (if cfg!(windows) { 244. } else { r.w - 210. }, 8., 70., 34.),
+        RECORD => (
+            if cfg!(windows) {
+                r.w - 210.
+            } else {
+                r.w - 132.
+            },
+            8.,
+            124.,
+            34.,
+        ),
+        CANCEL_RECORD => (
+            if cfg!(windows) { r.w - 78. } else { r.w - 210. },
+            8.,
+            70.,
+            34.,
+        ),
         WINDOW => (111., 8., 98., 34.),
         HANDLE => (504., 5., 108., 34.),
         _ => unreachable!("unknown toolbar slot"),
@@ -188,9 +203,10 @@ impl Palette {
         ed: &mut Editor,
         ui: &mut Ui<'_>,
         p: Option<(f32, f32)>,
-        rec: bool,
+        recording: Option<&mut crate::settings::RecordingConfig>,
         long: bool,
     ) -> (Option<Intent>, bool) {
+        let rec = recording.is_some();
         let context = (ed.tool, ed.selected());
         if self.context != Some(context) {
             self.context = Some(context);
@@ -205,11 +221,15 @@ impl Palette {
         };
         let (w, h) = ui.window_size();
         let width = if rec {
-            if self.allow_window { 424. } else { 322. }
+            record::WIDTH.min((w - 8.).max(440.))
         } else {
             Self::WIDTH
         };
-        let ht = if rec { 50. } else { Self::height(ed) };
+        let ht = if rec {
+            record::HEIGHT
+        } else {
+            Self::height(ed)
+        };
         let x = ((a.x as f32 + a.w as f32 / 2.) * ed.zoom - width / 2.)
             .clamp(4., (w - width - 4.).max(4.))
             .round();
@@ -259,9 +279,13 @@ impl Palette {
             ed.touch()
         }
         self.bounds = Some(r);
-        if !rec
-            && let Some(q) = p
-            && hit(slot(HANDLE, r), q)
+        let handle = if rec {
+            Rect::new(r.x + 212., r.y + 4., (r.w - 426.).max(0.), 42.)
+        } else {
+            slot(HANDLE, r)
+        };
+        if let Some(q) = p
+            && hit(handle, q)
         {
             ui.set_cursor(CursorIcon::Grab);
             if ui.input().pressed {
@@ -310,7 +334,15 @@ impl Palette {
             let t = ((px - b.x) / b.w).clamp(0., 1.);
             ed.set_fraction(t);
         }
-        if !rec && r.h > 91. {
+        if let Some(config) = recording {
+            let before = *config;
+            used |= self.press_position.is_some_and(|at| hit(r, at));
+            record::options(ui, r, config, self.press_position, p);
+            if before != *config {
+                ui.request_repaint();
+                ed.touch()
+            }
+        } else if r.h > 91. {
             self.extra(ui, ed, r, p);
         }
         if old_style != ed.style || old_dim != ed.layer.dim {
@@ -399,6 +431,15 @@ impl Palette {
         let cell = |id| slot(id, r);
         let hovered = |i| self.hot == Some(i);
         if rec {
+            c.tile(Rect::new(r.x + 12., r.y + 48., r.w - 24., 1.), EDGE);
+            if let Some(area) = ed.area {
+                c.center(
+                    Rect::new(r.x + 212., r.y + 8., r.w - 426., 34.),
+                    &format!("{} × {}", area.w, area.h),
+                    13.,
+                    QUIET,
+                );
+            }
             if self.allow_window {
                 let b = cell(WINDOW);
                 c.checkbox(
@@ -723,8 +764,7 @@ impl Palette {
                                 })
                                 .response(),
                             ) {
-                                ed.style.mask = v as u8;
-                                ed.style.width = if v == 0 { 3. } else { 22. }
+                                ed.pen_mode(v as u8);
                             }
                         }
                     }
@@ -735,8 +775,7 @@ impl Palette {
                             if clicked(
                                 &(if t == tool { b.primary() } else { b.ghost() }).response(),
                             ) {
-                                ed.tool = t;
-                                ed.restyle(false)
+                                ed.masking(t)
                             }
                         }
                         ui.text(crate::locale::t("拖动滑块调节遮挡强度"))
@@ -910,9 +949,9 @@ mod layout_checks {
     fn controls_have_disjoint_hit_boxes() {
         for (w, h, items) in [
             (Palette::WIDTH, 91., 0..=ACTION_END),
-            (322., 50., 26..=28),
+            (record::WIDTH, record::HEIGHT, 26..=28),
             #[cfg(target_os = "macos")]
-            (424., 50., 26..=29),
+            (record::WIDTH, record::HEIGHT, 26..=29),
         ] {
             let bar = Rect::new(0., 0., w, h);
             for i in items.clone() {

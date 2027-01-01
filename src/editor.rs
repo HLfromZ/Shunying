@@ -1,17 +1,22 @@
+mod preferences;
 use crate::scene::{Area, Scene, linear};
 use cpui_render::{Color, Font, Frame, Rect, Renderer, Stroke};
+pub use preferences::Preferences;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 pub type P = (f32, f32);
 use std::time::{Duration, Instant};
 pub const LIFE: Duration = Duration::from_millis(1100);
-#[derive(Clone, Copy, Default, PartialEq, Debug)]
+#[derive(Clone, Copy, Default, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum PathMode {
     #[default]
     Straight,
     Polyline,
     Curve,
 }
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Style {
     pub stroke: u32,
     pub width: f32,
@@ -21,6 +26,7 @@ pub struct Style {
     pub line: PathMode,
     pub mask: u8,
     pub size: f32,
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub text: String,
     pub tiled: bool,
     pub opacity: f32,
@@ -77,7 +83,8 @@ fn smooth(nodes: &[P]) -> Vec<P> {
     out
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Ord, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Tool {
     Crop,
     Box,
@@ -631,7 +638,8 @@ pub struct Editor {
     pub sticky: bool,
     pub shift: bool,
     pub keep: bool,
-    defaults: [Style; 11],
+    defaults: Preferences,
+    preferences_changed: bool,
     selected: Option<u64>,
     previous: Option<Style>,
     past: Vec<Vec<Mark>>,
@@ -646,8 +654,6 @@ pub struct Editor {
 }
 impl Editor {
     pub fn new(base: Arc<Scene>, zoom: f32) -> Self {
-        let mut defaults: [Style; 11] = std::array::from_fn(|_| Style::default());
-        defaults[9].text = "瞬影".into();
         Self {
             base,
             area: None,
@@ -666,7 +672,8 @@ impl Editor {
             sticky: false,
             shift: false,
             keep: false,
-            defaults,
+            defaults: Preferences::default(),
+            preferences_changed: false,
             selected: None,
             previous: None,
             past: vec![],
@@ -731,14 +738,14 @@ impl Editor {
         self.layer.marks.iter().position(Mark::tiled)
     }
     fn restore_tile_state(&mut self) {
-        let stamp = Tool::Stamp.index();
+        let mut style = self.defaults.get(Tool::Stamp);
         if let Some(i) = self.tile_index() {
-            self.defaults[stamp] = self.layer.marks[i].style.clone();
+            style = self.layer.marks[i].style.clone()
         } else {
-            self.defaults[stamp].tiled = false;
+            style.tiled = false
         }
         if self.tool == Tool::Stamp {
-            self.style = self.defaults[stamp].clone();
+            self.style = style
         }
     }
     pub fn set_tiling(&mut self, on: bool) {
@@ -759,7 +766,7 @@ impl Editor {
             self.checkpoint();
             self.layer.marks.remove(i);
         }
-        self.defaults[Tool::Stamp.index()] = self.style.clone();
+        self.remember();
         self.publish()
     }
     pub fn choose(&mut self, tool: Tool) {
@@ -768,30 +775,34 @@ impl Editor {
         }
         self.end_path(false);
         self.reset();
-        let old = self.tool.index();
-        self.defaults[old] = self.style.clone();
         if self.tool == tool && tool == Tool::Stamp {
             if self.tile_index().is_some() {
                 self.set_tiling(false);
-                self.defaults[Tool::Stamp.index()].tiled = true;
+                self.style.tiled = true;
+                self.remember();
             }
             self.tool = Tool::Crop;
-            self.style = self.defaults[Tool::Crop.index()].clone();
+            self.style = Style::default();
         } else if self.tool == tool && tool == Tool::Line {
             self.style.line = match self.style.line {
                 PathMode::Straight => PathMode::Polyline,
                 PathMode::Polyline => PathMode::Curve,
                 PathMode::Curve => PathMode::Straight,
             };
+            self.remember();
         } else if self.tool.index() == Tool::Pixel.index() && tool.index() == Tool::Pixel.index() {
-            self.tool = if self.tool == Tool::Blur {
+            self.masking(if self.tool == Tool::Blur {
                 Tool::Pixel
             } else {
                 Tool::Blur
-            }
+            });
         } else {
-            self.tool = tool;
-            self.style = self.defaults[tool.index()].clone();
+            self.tool = if tool == Tool::Pixel && self.defaults.blur {
+                Tool::Blur
+            } else {
+                tool
+            };
+            self.style = self.defaults.get(self.tool);
             if tool == Tool::Stamp && (self.style.tiled || self.tile_index().is_some()) {
                 if let Some(i) = self.tile_index() {
                     self.style = self.layer.marks[i].style.clone()
@@ -899,6 +910,7 @@ impl Editor {
         }
     }
     pub fn restyle(&mut self, batch: bool) {
+        self.remember();
         let tile = self.tool == Tool::Stamp && self.style.tiled;
         let target = if tile {
             self.tile_index()
@@ -1076,9 +1088,8 @@ impl Editor {
                 self.reset();
                 if self.tool != mark.kind {
                     // Selecting an existing single stamp must not activate tiling.
-                    self.defaults[self.tool.index()] = self.style.clone();
                     self.tool = mark.kind;
-                    self.style = self.defaults[mark.kind.index()].clone();
+                    self.style = self.defaults.get(mark.kind);
                 }
                 self.previous = Some(self.style.clone());
                 self.style = mark.style.clone();

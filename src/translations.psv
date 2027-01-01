@@ -127,3 +127,20 @@ JPEG 质量|JPEG 品質|JPEG quality|JPEG 品質|JPEG-Qualität|Qualité JPEG|JP
 复制方式|複製方式|Copy as|コピー形式|Kopieren als|Copier en|복사 형식|Copiar como|Copiar como|Copia come|Копировать
 JPG 文件|JPG 檔案|JPG file|JPG ファイル|JPG-Datei|Fichier JPG|JPG 파일|Arquivo JPG|Archivo JPG|File JPG|Файл JPG
 JPG 文件 + PNG 图像|JPG 檔案 + PNG 圖片|JPG file + PNG image|JPG ファイル + PNG 画像|JPG-Datei + PNG-Bild|Fichier JPG + image PNG|JPG 파일 + PNG 이미지|Arquivo JPG + imagem PNG|Archivo JPG + imagen PNG|File JPG + immagine PNG|Файл JPG + PNG
+命名与提示|命名與提示|Names & alerts|名前と通知|Namen & Info|Noms et alertes|파일명 및 알림|Nomes e avisos|Nombre y avisos|Nomi e avvisi|Имена и уведомления
+截图文件名|截圖檔名|Screenshot name|スクリーンショット名|Screenshot-Name|Nom des captures|스크린샷 이름|Nome da captura|Nombre de captura|Nome schermata|Имя снимка
+录屏文件名|錄影檔名|Recording name|録画ファイル名|Aufnahmename|Nom des vidéos|녹화 이름|Nome da gravação|Nombre de grabación|Nome registrazione|Имя записи
+前缀|前綴|Prefix|接頭辞|Präfix|Préfixe|접두사|Prefixo|Prefijo|Prefisso|Префикс
+后缀|後綴|Suffix|接尾辞|Suffix|Suffixe|접미사|Sufixo|Sufijo|Suffisso|Суффикс
+日期|日期|Date|日付|Datum|Date|날짜|Data|Fecha|Data|Дата
+时间|時間|Time|時刻|Uhrzeit|Heure|시간|Hora|Hora|Ora|Время
+恢复默认|恢復預設|Reset|既定に戻す|Zurücksetzen|Réinitialiser|초기화|Redefinir|Restablecer|Ripristina|Сбросить
+文件名无效|檔名無效|Invalid file name|無効なファイル名|Ungültiger Dateiname|Nom invalide|잘못된 파일명|Nome inválido|Nombre no válido|Nome non valido|Неверное имя
+保存提示|儲存提示|Save notification|保存通知|Speicherhinweis|Avis de sauvegarde|저장 알림|Aviso ao salvar|Aviso al guardar|Avviso di salvataggio|Уведомление
+手动关闭|手動關閉|Manual close|手動で閉じる|Manuell|Manuel|직접 닫기|Manual|Manual|Manual|Вручную
+秒后关闭|秒後關閉|s to close|秒後に閉じる|s sichtbar|s avant fermeture|초 후 닫기|s para fechar|s para cerrar|s alla chiusura|с до закрытия
+拖至最左侧可改为手动关闭|拖至最左側可改為手動關閉|Drag all the way left to close manually|左端で手動に切替|Ganz links für manuelles Schließen|Tout à gauche pour fermer manuellement|맨 왼쪽으로 끌면 직접 닫기|Arraste para a esquerda para fechar manualmente|Arrastra a la izquierda para cerrar manualmente|Trascina a sinistra per chiudere a mano|Крайнее левое положение для закрытия вручную
+已保存|已儲存|Saved|保存済み|Gespeichert|Enregistré|저장됨|Salvo|Guardado|Salvato|Сохранено
+打开|開啟|Open|開く|Öffnen|Ouvrir|열기|Abrir|Abrir|Apri|Открыть
+前往|前往|Show in folder|場所を開く|Im Ordner|Afficher|폴더 열기|Ver pasta|Ver carpeta|Mostra|В папке
+关闭|關閉|Close|閉じる|Schließen|Fermer|닫기|Fechar|Cerrar|Chiudi|Закрыть

@@ -467,7 +467,7 @@ mod rendering {
     }
     impl App for Bar {
         fn ui(&mut self, ui: &mut Ui<'_>) {
-            self.palette.input(&mut self.editor, ui, None, false, false);
+            self.palette.input(&mut self.editor, ui, None, None, false);
             ui.custom_area(0, Sizing::FILL, Sizing::FILL);
         }
         fn paint(&mut self, _: u32, f: &mut Frame<'_>, clip: Rect) {

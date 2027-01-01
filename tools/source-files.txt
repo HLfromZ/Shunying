@@ -159,6 +159,7 @@ src/desktop.rs
 src/dx.rs
 src/editor.rs
 src/editor/filter.rs
+src/editor/preferences.rs
 src/live.rs
 src/locale.rs
 src/main.rs
@@ -173,8 +174,10 @@ src/media/video.metal
 src/menu_capture.rs
 src/migration.rs
 src/movie_ink.rs
+src/naming.rs
 src/native/desktop.cpp
 src/native/desktop.m
+src/native/local_time.h
 src/native/mac_display.m
 src/native/mac_ink.m
 src/native/mac_menu.m
@@ -184,6 +187,7 @@ src/native/win_display.cpp
 src/native/win_ink.cpp
 src/palette.rs
 src/palette/actions.rs
+src/palette/record.rs
 src/panorama.rs
 src/picker.rs
 src/pin.rs
@@ -192,6 +196,7 @@ src/png_output.rs
 src/reader_process.rs
 src/recognition.rs
 src/recognition/paddle.rs
+src/saved.rs
 src/scene.rs
 src/settings.rs
 src/shell.rs

@@ -151,7 +151,8 @@ impl Studio {
                 h: s.h,
                 pixels: Vec::new(),
             };
-            let ed = session(s, empty, false, preloaded.as_deref(), began, None);
+            let mut ed = session(s, empty, false, preloaded.as_deref(), began, None);
+            ed.editor.apply_preferences(&self.profile.annotations);
             ed.open(app);
             self.editor = Some(ed);
             Work::Early(None)
@@ -199,7 +200,8 @@ impl Studio {
             mode.window = session.picker.window(area);
         }
         let feed = if intent == Intent::Record {
-            let ink = Ink::new(screen, area, true);
+            let mut ink = Ink::new(screen, area, true);
+            ink.ed.apply_preferences(&self.profile.annotations);
             let mut feed = ink.feed.clone();
             feed.wake = Some(app.waker());
             self.recording = Some(ink);
@@ -236,7 +238,10 @@ impl Studio {
             Intent::Record => {
                 drop(session.editor);
                 thread::sleep(Duration::from_millis(110));
-                let dest = settings::file(&dir, mode.format.extension());
+                let dest = opts
+                    .names
+                    .recording
+                    .destination(&dir, mode.format.extension())?;
                 crate::media::run(screen, area, mode, dest, &stop, None, feed).map(Reply::Done)
             }
             Intent::Scroll => {
@@ -283,7 +288,7 @@ impl Studio {
         })
     }
 }
-pub(super) fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &Settings) -> Option<Intent> {
+pub(super) fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &mut Settings) -> Option<Intent> {
     let tool_keys = &prefs.hotkeys.tools;
     s.attach(ui);
     if s.palette.bindings != *tool_keys {
@@ -401,7 +406,9 @@ pub(super) fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &Settings) -> Opti
             s.palette.single_window = false
         }
     }
-    let (result, on_bar) = s.palette.input(ed, ui, p, s.record, doc);
+    let (result, on_bar) =
+        s.palette
+            .input(ed, ui, p, s.record.then_some(&mut prefs.recording), doc);
     let blocked = if let Some(ws) = &mut s.workspace {
         let footer = if s.palette.anchor.is_none() {
             crate::palette::Palette::height(ed)
@@ -436,7 +443,7 @@ pub(super) fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &Settings) -> Opti
             }
         }
     }
-    if !doc && !s.record {
+    if !doc {
         ed.align_to(p);
     }
     let _ = ui

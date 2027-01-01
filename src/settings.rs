@@ -97,6 +97,9 @@ pub struct Settings {
     pub quality: u8,
     pub png: bool,
     pub clipboard_png: bool,
+    pub saved_seconds: u32,
+    pub names: crate::naming::Names,
+    pub annotations: crate::editor::Preferences,
     pub history: bool,
     pub history_days: u16,
     pub silent_ocr: bool,
@@ -116,6 +119,9 @@ impl Default for Settings {
             quality: 97,
             png: false,
             clipboard_png: false,
+            saved_seconds: 3,
+            names: Default::default(),
+            annotations: Default::default(),
             history: false,
             history_days: 0,
             silent_ocr: false,
@@ -162,6 +168,8 @@ impl Settings {
         let mut v: Self =
             toml::from_str(&std::fs::read_to_string(file).map_err(|e| e.to_string())?)
                 .map_err(|e| e.to_string())?;
+        v.saved_seconds = v.saved_seconds.min(60);
+        v.annotations.normalize();
         v.recording.quality = v.recording.quality.clamp(1, 100);
         v.recording.mp4_fps = v.recording.mp4_fps.clamp(1, 60);
         v.quality = v.quality.clamp(1, 100);

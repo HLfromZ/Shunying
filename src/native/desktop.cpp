@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include "local_time.h"
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shellscalingapi.h>
@@ -351,4 +352,33 @@ extern "C" size_t sy_test_board(const char* path,const uint8_t *data,size_t n,vo
  Board cb;
  if(cb.ready&&GetClipboardSequenceNumber()==sequence)EmptyClipboard();
  return count;
+}
+
+#include <shlwapi.h>
+#pragma comment(lib,"shlwapi.lib")
+
+extern "C" bool sy_open_path(const wchar_t *path,bool reveal){
+    auto launch=[](const wchar_t *file,const wchar_t *args){
+        SHELLEXECUTEINFOW request{sizeof(request)};
+        request.fMask=SEE_MASK_FLAG_NO_UI;
+        request.lpFile=file;
+        request.lpParameters=args;
+        request.nShow=SW_SHOWNORMAL;
+        return ShellExecuteExW(&request)!=FALSE;
+    };
+    if(!reveal)return launch(path,nullptr);
+    // Ask Windows which handler is active. RustyFiles accepts Explorer's
+    // select argument directly, without starting an intermediate Explorer.
+    std::vector<wchar_t> handler(32768);
+    DWORD length=static_cast<DWORD>(handler.size());
+    if(SUCCEEDED(AssocQueryStringW(ASSOCF_NONE,ASSOCSTR_EXECUTABLE,L"Directory",L"open",handler.data(),&length))
+        && _wcsicmp(PathFindFileNameW(handler.data()),L"rustyfiles.exe")==0){
+        std::wstring args=std::wstring(L"/select,\"")+path+L"\"";
+        return launch(handler.data(),args.c_str());
+    }
+    PIDLIST_ABSOLUTE item=nullptr;
+    if(FAILED(SHParseDisplayName(path,nullptr,&item,0,nullptr)))return false;
+    HRESULT result=SHOpenFolderAndSelectItems(item,0,nullptr,0);
+    CoTaskMemFree(item);
+    return SUCCEEDED(result);
 }

@@ -384,6 +384,27 @@ struct GraphicsStream {
     _apartment: Apartment,
 }
 
+// Check the existing system permission first. Never prompt from a capture
+// worker, and leave Windows' default indicator alone if access is unavailable.
+fn borderless(session: &GraphicsCaptureSession) -> Result<bool> {
+    use windows::Graphics::Capture::{GraphicsCaptureAccess, GraphicsCaptureAccessKind};
+    use windows::Security::Authorization::AppCapabilityAccess::{
+        AppCapability, AppCapabilityAccessStatus,
+    };
+    let capability = AppCapability::Create(&windows::core::HSTRING::from(
+        "graphicsCaptureWithoutBorder",
+    ))?;
+    if capability.CheckAccess()? != AppCapabilityAccessStatus::Allowed {
+        return Ok(false);
+    }
+    let access =
+        GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Borderless)?.join()?;
+    if access != AppCapabilityAccessStatus::Allowed {
+        return Ok(false);
+    }
+    session.SetIsBorderRequired(false)?;
+    Ok(!session.IsBorderRequired()?)
+}
 impl GraphicsStream {
     fn start(device_session: &Session, cursor: bool, fps: u32) -> Result<Self> {
         use windows::Foundation::TypedEventHandler;
@@ -434,6 +455,10 @@ impl GraphicsStream {
         let session = pool.CreateCaptureSession(&item)?;
 
         session.SetIsCursorCaptureEnabled(cursor)?;
+        if fps > 0 {
+            let result = borderless(&session);
+            crate::studio::trace(format!("recording borderless={result:?}"));
+        }
         if fps > 30 {
             // Allow the display to produce another frame while the previous
             // texture is being copied. Older Windows builds lack this hint.

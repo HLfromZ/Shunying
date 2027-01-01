@@ -313,7 +313,7 @@ pub fn run(
     stop: &AtomicBool,
     limit: Option<Duration>,
     overlay: crate::movie_ink::Feed,
-) -> Result<String, String> {
+) -> Result<crate::saved::Saved, String> {
     let audio = opts.format == RecordingFormat::Mp4;
     let (w, h) = (area.w & !1, area.h & !1);
     if !area.valid(screen.w, screen.h) || w < 2 || h < 2 {
@@ -400,14 +400,19 @@ pub fn run(
         return Err("没有可保存的画面".into());
     }
 
-    let out = writer.finish(elapsed)?;
-    Ok(format!(
+    let (out, warning) = writer.finish(elapsed)?;
+    let message = format!(
         "已录制 {:.1} 秒 · {} 帧 · {} · {}",
         elapsed.as_secs_f64(),
         count,
         if actual.hdr { "HDR" } else { "SDR" },
         out.display()
-    ))
+    );
+    Ok(crate::saved::Saved {
+        path: out,
+        message,
+        warning,
+    })
 }
 
 #[cfg(test)]
@@ -513,7 +518,8 @@ mod media_checks {
                         .unwrap();
                 }
             }
-            let path = e.finish(Duration::from_secs(1)).unwrap();
+            let (path, warning) = e.finish(Duration::from_secs(1)).unwrap();
+            assert!(warning.is_none());
             assert!(path.metadata().unwrap().len() > 96);
             println!("media {name} ok")
         }
