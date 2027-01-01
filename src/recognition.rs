@@ -5,7 +5,6 @@ use crate::{
     settings,
 };
 use cpui::{Color, Frame, Key, Place, Rect, Style, Ui};
-use pure_onnx_ocr::OcrEngineBuilder;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -13,6 +12,8 @@ use std::{
     sync::{Arc, Mutex, OnceLock, mpsc},
     time::{Duration, Instant},
 };
+mod paddle;
+
 // Keep the old TOML keys on disk so that a rollback reads the same profile.
 #[derive(Default, Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(from = "OcrFlags", into = "OcrFlags")]
@@ -183,7 +184,7 @@ pub fn read(src: &Scene, cfg: &OcrConfig) -> Result<Vec<Line>, String> {
 }
 
 fn local(src: &Scene, cfg: &OcrConfig) -> Result<Vec<Line>, String> {
-    static MODEL: OnceLock<Mutex<Option<(PathBuf, pure_onnx_ocr::OcrEngine)>>> = OnceLock::new();
+    static MODEL: OnceLock<Mutex<Option<(PathBuf, paddle::Engine)>>> = OnceLock::new();
     let dir = cfg.dir();
     if !cfg.installed() {
         return Err("请先在偏好设置中下载或选择离线模型".into());
@@ -193,40 +194,10 @@ fn local(src: &Scene, cfg: &OcrConfig) -> Result<Vec<Line>, String> {
         .lock()
         .map_err(|_| "识别引擎未就绪")?;
     if current.as_ref().is_none_or(|v| v.0 != dir) {
-        let engine = OcrEngineBuilder::new()
-            .det_model_dir(dir.join("det"))
-            .rec_model_dir(dir.join("rec"))
-            .inference_threads(3)
-            .build()
-            .map_err(|e| e.to_string())?;
+        let engine = paddle::Engine::load(&dir)?;
         *current = Some((dir, engine))
     }
-    let img = image::RgbaImage::from_raw(src.w, src.h, src.rgba()).ok_or("图片为空")?;
-    let lines = current
-        .as_ref()
-        .unwrap()
-        .1
-        .run_from_image(&image::DynamicImage::ImageRgba8(img))
-        .map_err(|e| e.to_string())?
-        .into_iter()
-        .filter_map(|item| {
-            if item.text.trim().is_empty() {
-                return None;
-            }
-            let (mut x, mut y, mut u, mut v) = (src.w as f32, src.h as f32, 0f32, 0f32);
-            for p in &item.bounding_box.exterior().0 {
-                x = x.min(p.x as f32);
-                y = y.min(p.y as f32);
-                u = u.max(p.x as f32);
-                v = v.max(p.y as f32);
-            }
-            Some(Line {
-                area: Rect::new(x, y, u - x, v - y),
-                text: item.text,
-            })
-        })
-        .collect();
-    nonempty(lines)
+    nonempty(current.as_ref().unwrap().1.read(src)?)
 }
 
 fn system(src: &Scene) -> Result<Vec<Line>, String> {

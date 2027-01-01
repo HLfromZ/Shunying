@@ -1,6 +1,6 @@
 [package]
 name = "shunying"
-version = "0.7.2"
+version = "0.7.3"
 license = "Apache-2.0"
 readme = "README.md"
 edition = "2024"
@@ -15,7 +15,10 @@ installed = []
 semver = "=1.0.28"
 serde_json = "=1.0.157"
 sha2 = "=0.10.9"
-pure-onnx-ocr = "=0.3.2"
+rten = { version = "=0.28.0", default-features = false, features = ["onnx_format"] }
+rten-imageproc = "=0.28.0"
+rten-tensor = "=0.28.0"
+yaml_serde = "=0.10.7"
 cpui = "=0.2.0"
 cpui-icons = "=0.2.0"
 cpui-render = "=0.2.0"

@@ -77,40 +77,12 @@
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
-  "geo-types-0.7.12": {
-    "license": "Apache-2.0",
-    "manifest": "MIT OR Apache-2.0",
-    "source": "https://docs.rs/crate/geo-types/0.7.12/source/Cargo.toml",
-    "file": "reference-Apache-2.0.txt",
-    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-  },
-  "i_key_sort-0.10.3": {
-    "license": "MIT",
-    "manifest": "MIT",
-    "source": "https://github.com/iShape-Rust/iKeySort/blob/10a9a72f0cdae785dd2185896eed138b09945515/LICENSE",
-    "file": "47e00f18b265d350.txt",
-    "sha256": "47e00f18b265d350a2860d3899f17dd1c7689b966545e929df8ffa7033f5acdc"
-  },
-  "i_overlay-4.5.2": {
-    "license": "Apache-2.0",
-    "manifest": "MIT OR Apache-2.0",
-    "source": "https://docs.rs/crate/i_overlay/4.5.2/source/Cargo.toml",
-    "file": "reference-Apache-2.0.txt",
-    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-  },
   "magetypes-0.9.16": {
     "license": "Apache-2.0",
     "manifest": "MIT OR Apache-2.0",
     "source": "https://docs.rs/crate/magetypes/0.9.16/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-  },
-  "nom-language-0.1.0": {
-    "license": "MIT",
-    "manifest": "MIT",
-    "source": "https://github.com/rust-bakery/nom/blob/2cec1b3e4c9ccac62c902d60c00de6d1549ccbe1/LICENSE",
-    "file": "4dbda04344456f09.txt",
-    "sha256": "4dbda04344456f09a7a588140455413a9ac59b6b26a1ef7cdf9c800c012d87f0"
   },
   "objc-sys-0.3.5": {
     "license": "MIT",
@@ -231,38 +203,73 @@
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
-  "profiling-1.0.18": {
+  "rten-0.28.0": {
     "license": "Apache-2.0",
     "manifest": "MIT OR Apache-2.0",
-    "source": "https://docs.rs/crate/profiling/1.0.18/source/Cargo.toml",
+    "source": "https://docs.rs/crate/rten/0.28.0/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
-  "profiling-procmacros-1.0.18": {
+  "rten-base-0.28.0": {
     "license": "Apache-2.0",
     "manifest": "MIT OR Apache-2.0",
-    "source": "https://docs.rs/crate/profiling-procmacros/1.0.18/source/Cargo.toml",
+    "source": "https://docs.rs/crate/rten-base/0.28.0/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
-  "pure-onnx-ocr-0.3.2": {
+  "rten-gemm-0.28.0": {
     "license": "Apache-2.0",
-    "manifest": "Apache-2.0",
-    "source": "https://docs.rs/crate/pure-onnx-ocr/0.3.2/source/Cargo.toml",
+    "manifest": "MIT OR Apache-2.0",
+    "source": "https://docs.rs/crate/rten-gemm/0.28.0/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
-  "tract-extra-0.23.11": {
+  "rten-imageproc-0.28.0": {
     "license": "Apache-2.0",
     "manifest": "MIT OR Apache-2.0",
-    "source": "https://docs.rs/crate/tract-extra/0.23.11/source/Cargo.toml",
+    "source": "https://docs.rs/crate/rten-imageproc/0.28.0/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
-  "tract-transformers-0.23.11": {
+  "rten-onnx-0.28.0": {
     "license": "Apache-2.0",
     "manifest": "MIT OR Apache-2.0",
-    "source": "https://docs.rs/crate/tract-transformers/0.23.11/source/Cargo.toml",
+    "source": "https://docs.rs/crate/rten-onnx/0.28.0/source/Cargo.toml",
+    "file": "reference-Apache-2.0.txt",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "rten-parallel-0.28.0": {
+    "license": "Apache-2.0",
+    "manifest": "MIT OR Apache-2.0",
+    "source": "https://docs.rs/crate/rten-parallel/0.28.0/source/Cargo.toml",
+    "file": "reference-Apache-2.0.txt",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "rten-shape-inference-0.28.0": {
+    "license": "Apache-2.0",
+    "manifest": "MIT OR Apache-2.0",
+    "source": "https://docs.rs/crate/rten-shape-inference/0.28.0/source/Cargo.toml",
+    "file": "reference-Apache-2.0.txt",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "rten-simd-0.28.0": {
+    "license": "Apache-2.0",
+    "manifest": "MIT OR Apache-2.0",
+    "source": "https://docs.rs/crate/rten-simd/0.28.0/source/Cargo.toml",
+    "file": "reference-Apache-2.0.txt",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "rten-tensor-0.28.0": {
+    "license": "Apache-2.0",
+    "manifest": "MIT OR Apache-2.0",
+    "source": "https://docs.rs/crate/rten-tensor/0.28.0/source/Cargo.toml",
+    "file": "reference-Apache-2.0.txt",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "rten-vecmath-0.28.0": {
+    "license": "Apache-2.0",
+    "manifest": "MIT OR Apache-2.0",
+    "source": "https://docs.rs/crate/rten-vecmath/0.28.0/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
@@ -277,13 +284,6 @@
     "license": "Apache-2.0",
     "manifest": "Apache-2.0",
     "source": "https://docs.rs/crate/ultrahdr-rs/0.3.5/source/Cargo.toml",
-    "file": "reference-Apache-2.0.txt",
-    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-  },
-  "zune-inflate-0.2.54": {
-    "license": "Apache-2.0",
-    "manifest": "MIT OR Apache-2.0 OR Zlib",
-    "source": "https://docs.rs/crate/zune-inflate/0.2.54/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   }

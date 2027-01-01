@@ -9,8 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "licenses"
 TARGETS = {"macOS": "aarch64-apple-darwin", "Windows": "x86_64-pc-windows-msvc"}
 PREFIX = ("license", "licence", "copying", "notice", "copyright", "unlicense")
-NESTED = {"minijinja-3.1.0": "src/vendor/self_cell/LICENSE",
-          "tracing-core-0.1.36": "src/spin/LICENSE"}
+NESTED = {"tracing-core-0.1.36": "src/spin/LICENSE"}
 
 
 def metadata(target):

@@ -2,7 +2,7 @@
 
 瞬影是一款用 Rust 和 CPUI 开发的 macOS 与 Windows 桌面工具。截取 HDR 画面、标注细节，再把图片贴回原处，或保存为可在普通屏幕上查看的 Ultra HDR JPEG。
 
-**0.7.2 仅提供源码。** 请在目标系统上构建运行。仓库不提供预编译安装包
+**0.7.3 仅提供源码。** 请在目标系统上构建运行。仓库不提供预编译安装包
 
 [操作指南](docs/DAILY.md) · [构建与测试](docs/BUILD.md) · [版本说明](docs/CANDIDATE.md) · [隐私说明](PRIVACY.md)
 
