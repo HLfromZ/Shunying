@@ -152,6 +152,20 @@ static void topology(void) {
     refresh(^{dispatch_async(dispatch_get_main_queue(),^{[probe orderOut:nil];});});
 }
 void sy_warm(void) {
+    // winit uses the NSWindow address as its ID. A queued Destroyed event
+    // must not close a pin or receipt allocated at the same address.
+    [NSNotificationCenter.defaultCenter addObserverForName:NSWindowWillCloseNotification
+        object:nil queue:nil usingBlock:^(NSNotification *note) {
+            NSWindow *window=note.object;
+            if (![window.title hasPrefix:@"Shunying | "]) return;
+            // The close observer can run before winit's delegate. Enqueue the
+            // release after both callbacks, in winit's default run-loop mode.
+            CFTypeRef closing=CFBridgingRetain(window);
+            CFRunLoopRef loop=CFRunLoopGetMain();
+            CFRunLoopPerformBlock(loop,kCFRunLoopDefaultMode,^{
+                CFRunLoopPerformBlock(loop,kCFRunLoopDefaultMode,^{ CFRelease(closing); });
+            });
+        }];
     if (!sy_authorized()) return;
     topology();
     [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationDidChangeScreenParametersNotification
