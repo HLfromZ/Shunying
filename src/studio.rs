@@ -133,6 +133,7 @@ type Job = Result<Reply, String>;
 #[derive(Clone, Copy)]
 enum Work {
     Task,
+    Freeze,
     Early(Option<Intent>),
     Recording,
     Scroll,
@@ -682,8 +683,10 @@ impl Studio {
         match self.worker.as_ref().map(|j| j.mode) {
             Some(Work::Recording) => State::Recording,
             Some(Work::Scroll) => State::Scroll,
+            // The panel can be in the frame. Keep its pre-capture appearance
+            // while the worker guard still prevents overlapping captures.
+            Some(Work::Freeze) | None => State::Idle,
             Some(_) => State::Busy,
-            None => State::Idle,
         }
     }
     fn tab(&self) -> Tab {
@@ -733,9 +736,6 @@ impl Studio {
         let current = self.tab();
         let idle = self.mode() == State::Idle;
         let mut choice = None;
-        if self.listen.is_none() && shortcut(ui, ',') && idle {
-            choice = Some(Choice::Page(Tab::Capture))
-        }
         if self.listen.is_none() && shortcut(ui, 'w') {
             ui.hide_window();
             return;
@@ -1243,6 +1243,18 @@ mod screens_test {
             assert_eq!(studio.tab(), Tab::Library);
         }
     }
+    #[test]
+    fn command_comma_keeps_the_current_page() {
+        let (tx, rx) = mpsc::channel();
+        let mut studio = Studio::new(std::env::temp_dir(), Settings::default(), false, tx, rx);
+        let mut ctx = Context::new(theme());
+        let mut off = Offscreen::new(chrome::W, chrome::H, 1.).unwrap();
+        ctx.frame(&mut off, &mut studio);
+        ctx.input.shortcuts.push(cpui::Shortcut::command(','));
+        ctx.frame(&mut off, &mut studio);
+        assert_eq!(studio.tab(), Tab::Desk);
+    }
+
     #[test]
     fn pages_and_archive() {
         let sample = Scene::chart();

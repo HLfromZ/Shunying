@@ -337,14 +337,14 @@ static bool notificationHost(pid_t pid, int level, CGRect bounds) {
     NSRunningApplication *owner = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
     return [owner.bundleIdentifier isEqualToString:@"com.apple.notificationcenterui"];
 }
-int sy_list(Target *out,int limit) {
+int sy_list(Target *out,int limit,bool includeApp) {
  @autoreleasepool {
     NSArray *items=CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly|kCGWindowListExcludeDesktopElements,0));
     int n=0;
     for(NSDictionary *info in items){
       pid_t pid=[info[(__bridge NSString*)kCGWindowOwnerPID] intValue];
       int z=[info[(__bridge NSString*)kCGWindowLayer] intValue];
-      if(pid==getpid() || z<0 || z>101 || [info[(__bridge NSString*)kCGWindowAlpha]doubleValue]<=0)continue;
+      if((!includeApp && pid==getpid()) || z<0 || z>101 || [info[(__bridge NSString*)kCGWindowAlpha]doubleValue]<=0)continue;
       CGRect r;
       if(!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)info[(__bridge NSString*)kCGWindowBounds],&r)||r.size.width<10||r.size.height<10)continue;
       if(notificationHost(pid,z,r))continue;

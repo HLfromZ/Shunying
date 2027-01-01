@@ -200,6 +200,8 @@ impl Picker {
         }
         if !self.resolved
             && let Some(win) = self.root
+            // A lookup in our own process can hit the newly opened canvas.
+            && win.pid != std::process::id()
         {
             let settle = Duration::from_millis(40);
             let delay = settle.saturating_sub(self.changed.elapsed());

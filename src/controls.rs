@@ -119,8 +119,6 @@ impl Controls {
             let mut caption = crate::locale::t(label).to_owned();
             let accelerator = if !key.is_empty() {
                 crate::shell::hint(key)
-            } else if *op == Action::Preferences {
-                crate::shell::command(',')
             } else if *op == Action::Quit && cfg!(target_os = "macos") {
                 crate::shell::command('Q')
             } else {

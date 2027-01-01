@@ -13,7 +13,7 @@ pub struct Target {
 unsafe extern "C" {
     #[cfg(windows)]
     fn sy_local(title: *const c_char, pos: *mut f32) -> bool;
-    fn sy_list(out: *mut Target, limit: i32) -> i32;
+    fn sy_list(out: *mut Target, limit: i32, include_app: bool) -> i32;
     fn sy_elements(top: Target, x: i32, y: i32, out: *mut Target, limit: i32) -> i32;
     fn sy_modifiers() -> i32;
     fn sy_scroll(x: i32, y: i32, dx: i32, dy: i32) -> bool;
@@ -30,9 +30,9 @@ unsafe extern "C" {
     fn sy_opacity(name: *const c_char, alpha: f32);
     fn sy_choose(out: *mut c_char, n: usize) -> bool;
 }
-pub fn windows() -> Vec<Target> {
+pub fn windows(include_app: bool) -> Vec<Target> {
     let mut data = [Target::default(); 256];
-    let n = unsafe { sy_list(data.as_mut_ptr(), 256) };
+    let n = unsafe { sy_list(data.as_mut_ptr(), 256, include_app) };
     data[..n as usize].to_vec()
 }
 #[cfg(windows)]

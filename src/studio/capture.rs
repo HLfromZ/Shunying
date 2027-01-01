@@ -9,7 +9,7 @@ pub(super) fn freeze(
     preloaded: Option<Vec<crate::platform::Target>>,
 ) -> Job {
     let early = preloaded.is_some();
-    let targets = preloaded.unwrap_or_else(crate::platform::windows);
+    let targets = preloaded.unwrap_or_else(|| crate::platform::windows(!record));
     let targets = targets.as_slice();
     let mut images = std::thread::scope(|scope| {
         // Spawn every monitor before waiting for the first result.
@@ -121,29 +121,27 @@ impl Studio {
         }
         let hdr = self.profile.hdr;
         let cursor = !record && self.profile.capture_cursor;
-        let hide = app.is_window_visible(Window::MAIN);
-        if hide {
+        let panel_visible = app.is_window_visible(Window::MAIN);
+        let hide_for_recording = record && panel_visible;
+        if hide_for_recording {
             app.hide_window(Window::MAIN)
         }
-        self.status = "正在获取画面…".into();
-        // Accept a drag immediately while ScreenCaptureKit resolves the
-        // original desktop. Never hide pins or replace the real cursor.
+        // Early selection excludes the entire app to avoid capturing the new
+        // canvas. With the panel or pins visible, freeze before opening it.
         #[cfg(target_os = "macos")]
         let early = {
             let s = screens[0];
             (!record
                 && !cursor
-                && (!hide || screens.len() == 1)
+                && !panel_visible
                 && self.pins.is_empty()
                 && self.desk.is_none()
                 && desktop::early(s.id))
             .then_some(s)
         };
-        #[cfg(target_os = "macos")]
-        let hide = hide && early.is_none();
         #[cfg(windows)]
         let early: Option<Screen> = None;
-        let preloaded = early.map(|_| crate::platform::windows());
+        let preloaded = early.map(|_| crate::platform::windows(false));
         let mode = if let Some(s) = early {
             if let Some(c) = &mut self.controls {
                 c.capture_escape(true)
@@ -158,10 +156,10 @@ impl Studio {
             self.editor = Some(ed);
             Work::Early(None)
         } else {
-            Work::Task
+            Work::Freeze
         };
         self.run(app, mode, move |_| {
-            if hide {
+            if hide_for_recording {
                 thread::sleep(Duration::from_millis(70))
             }
             freeze(screens, cursor, hdr, record, began, preloaded)

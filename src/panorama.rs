@@ -374,7 +374,7 @@ impl Port {
             ),
         );
         let target = || {
-            platform::windows()
+            platform::windows(false)
                 .into_iter()
                 .find(|w| {
                     point.0 >= w.x && point.1 >= w.y && point.0 < w.x + w.w && point.1 < w.y + w.h

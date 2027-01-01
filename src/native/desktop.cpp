@@ -179,11 +179,11 @@ extern "C" bool sy_ocr(const uint8_t* p,uint32_t w,uint32_t h,char *dst,size_t c
 #include <wrl/client.h>
 #include <windowsx.h>
 struct Target{int x,y,w,h;uint64_t handle;uint32_t pid;};
-struct Stack{Target* items;int n,limit;};
+struct Stack{Target* items;int n,limit;bool includeApp;};
 static BOOL CALLBACK addRoot(HWND w,LPARAM param){
  auto &v=*reinterpret_cast<Stack*>(param);DWORD proc;
  GetWindowThreadProcessId(w,&proc);
- if(proc==GetCurrentProcessId()||!IsWindowVisible(w)||IsIconic(w))return TRUE;
+ if((!v.includeApp&&proc==GetCurrentProcessId())||!IsWindowVisible(w)||IsIconic(w))return TRUE;
  auto style=GetWindowLongPtrW(w,GWL_EXSTYLE);
  if((style&WS_EX_TRANSPARENT)||((style&WS_EX_NOACTIVATE)&&(style&WS_EX_NOREDIRECTIONBITMAP)))return TRUE;
  DWORD hidden=0;DwmGetWindowAttribute(w,DWMWA_CLOAKED,&hidden,sizeof(hidden));
@@ -194,8 +194,8 @@ static BOOL CALLBACK addRoot(HWND w,LPARAM param){
  v.items[v.n++]={int(r.left),int(r.top),int(r.right-r.left),int(r.bottom-r.top),uint64_t(w),proc};
  return v.n<v.limit;
 }
-extern "C" int sy_list(Target *out,int limit){
- Stack v{out,0,limit};EnumWindows(addRoot,LPARAM(&v));return v.n;
+extern "C" int sy_list(Target *out,int limit,bool includeApp){
+ Stack v{out,0,limit,includeApp};EnumWindows(addRoot,LPARAM(&v));return v.n;
 }
 // Look below the frozen overlay, starting at the captured window. Native
 // controls can be missing from the UI Automation control tree.
