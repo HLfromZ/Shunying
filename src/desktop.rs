@@ -14,7 +14,8 @@ pub struct Screen {
 unsafe extern "C" {
     fn sy_screens(screen: *mut Screen, count: i32) -> i32;
     fn sy_ocr(p: *const u8, w: u32, h: u32, result: *mut c_char, limit: usize) -> bool;
-    fn sy_paste(context: *mut c_void, allocate: Allocate) -> usize;
+    fn sy_paste(context: *mut c_void, allocate: Allocate, file: *mut bool) -> usize;
+    fn sy_copy(path: *const c_char, data: *const u8, n: usize) -> bool;
 }
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
@@ -25,7 +26,6 @@ unsafe extern "C" {
     pub fn sy_authorized() -> bool;
     pub fn sy_request() -> bool;
     fn sy_unlock(owner: *mut c_void);
-    fn sy_copy(data: *const u8, len: usize, text: bool) -> bool;
     fn shunying_show_pq(
         name: *const c_char,
         samples: *const u16,
@@ -57,7 +57,6 @@ unsafe extern "C" {
         hdr: bool,
         white: f32,
     ) -> bool;
-    fn sy_copy_win(data: *const u8, n: usize, dib: *const u8, len_dib: usize) -> bool;
     fn shunying_windows_passthrough(handle: *mut c_void, on: bool);
 }
 #[cfg(target_os = "macos")]
@@ -269,43 +268,75 @@ pub fn pin_pass(name: &str, on: bool) {
     #[cfg(not(windows))]
     let _ = (name, on);
 }
-// Windows prepares and publishes both representations off the UI thread.
-#[cfg(windows)]
-pub fn copy_image(bytes: &[u8], image: &Scene) -> bool {
-    let dib = image.dib();
-    unsafe { sy_copy_win(bytes.as_ptr(), bytes.len(), dib.as_ptr(), dib.len()) }
-}
-#[cfg(target_os = "macos")]
-pub fn copy_image(bytes: &[u8]) -> bool {
-    unsafe { sy_copy(bytes.as_ptr(), bytes.len(), false) }
+pub fn copy_image(path: &std::path::Path, png: &[u8]) -> bool {
+    let Some(path) = path.to_str().and_then(|s| CString::new(s).ok()) else {
+        return false;
+    };
+    unsafe { sy_copy(path.as_ptr(), png.as_ptr(), png.len()) }
 }
 pub fn copy_text(text: &str) -> bool {
-    #[cfg(target_os = "macos")]
-    unsafe {
-        sy_copy(text.as_ptr(), text.len(), true)
-    }
-    #[cfg(windows)]
-    unsafe {
-        sy_copy_win(text.as_ptr(), text.len(), std::ptr::null(), 0)
-    }
+    unsafe { sy_copy(std::ptr::null(), text.as_ptr(), text.len()) }
 }
 type Allocate = unsafe extern "C" fn(*mut c_void, usize) -> *mut u8;
+const MAX_IMAGE: usize = 512 * 1024 * 1024;
 unsafe extern "C" fn allocate_image(context: *mut c_void, size: usize) -> *mut u8 {
     let bytes = unsafe { &mut *context.cast::<Vec<u8>>() };
-    if size == 0 || size > 512 * 1024 * 1024 || bytes.try_reserve_exact(size).is_err() {
+    if size == 0 || size > MAX_IMAGE || bytes.try_reserve_exact(size).is_err() {
         return std::ptr::null_mut();
     }
     bytes.as_mut_ptr()
 }
-pub fn paste_bytes() -> Result<Vec<u8>, String> {
-    let mut bytes = Vec::<u8>::new();
-    let n = unsafe { sy_paste(std::ptr::from_mut(&mut bytes).cast(), allocate_image) };
-    if n == 0 || n > bytes.capacity() {
-        return Err("剪贴板没有可用的图像".into());
+
+pub struct Pasted {
+    bytes: Vec<u8>,
+    file: bool,
+}
+impl Pasted {
+    fn read(get: impl FnOnce(*mut c_void, &mut bool) -> usize) -> Result<Self, String> {
+        let mut bytes = Vec::<u8>::new();
+        let mut file = false;
+        let n = get(std::ptr::from_mut(&mut bytes).cast(), &mut file);
+        if n == 0 || n > bytes.capacity() {
+            return Err("剪贴板没有可用的图像".into());
+        }
+        // The synchronous native call filled exactly this prefix before unlocking.
+        unsafe { bytes.set_len(n) }
+        Ok(Self { bytes, file })
     }
-    // The synchronous native call filled exactly this prefix before unlocking.
-    unsafe { bytes.set_len(n) }
-    Ok(bytes)
+
+    // The clipboard is closed by now. Keep file I/O and decoding off the UI thread.
+    pub fn decode(self) -> Result<Scene, String> {
+        use std::io::Read;
+        if !self.file {
+            return Scene::decode(&self.bytes);
+        }
+        let name = String::from_utf8(self.bytes).map_err(|_| "无法读取图片路径")?;
+        let path = std::path::Path::new(&name);
+        let ext = path
+            .extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if !path.is_absolute()
+            || !matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "bmp")
+            || !path
+                .symlink_metadata()
+                .is_ok_and(|m| m.is_file() && m.len() <= MAX_IMAGE as u64)
+        {
+            return Err("剪贴板没有可用的图像".into());
+        }
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)
+            .and_then(|f| f.take(MAX_IMAGE as u64 + 1).read_to_end(&mut bytes))
+            .map_err(|e| e.to_string())?;
+        if bytes.len() > MAX_IMAGE {
+            return Err("图片过大".into());
+        }
+        Scene::decode(&bytes)
+    }
+}
+pub fn paste_image() -> Result<Pasted, String> {
+    Pasted::read(|ctx, file| unsafe { sy_paste(ctx, allocate_image, file) })
 }
 pub fn ocr(scene: &Scene) -> Result<String, String> {
     let mut out = vec![0u8; 1024 * 1024];
@@ -337,42 +368,82 @@ pub fn ocr(scene: &Scene) -> Result<String, String> {
 fn hdr_clipboard_roundtrip_isolated() {
     unsafe extern "C" {
         fn sy_test_board(
-            input: *const u8,
+            path: *const c_char,
+            data: *const u8,
             n: usize,
-            dib: *const u8,
-            dib_len: usize,
             ctx: *mut c_void,
             allocate: Allocate,
+            file: *mut bool,
         ) -> usize;
     }
-    let chart = Scene::chart();
-    let dib = chart.dib();
-    {
-        let data = chart.clipboard_png().unwrap();
-        assert_eq!(data[25], 6);
-        let mut out = Vec::<u8>::new();
-        let len = unsafe {
-            sy_test_board(
-                data.as_ptr(),
-                data.len(),
-                dib.as_ptr(),
-                dib.len(),
-                std::ptr::from_mut(&mut out).cast(),
-                allocate_image,
-            )
+    let input = std::env::var_os("SHUNYING_TEST_HDR");
+    let chart = if let Some(path) = &input {
+        Scene::decode(&std::fs::read(path).unwrap()).unwrap()
+    } else {
+        Scene::chart()
+    };
+    assert!(chart.headroom() > 1.1);
+    let dir = crate::settings::file(&std::env::temp_dir(), "board #1");
+    for extra in [false, true] {
+        let prefs = crate::settings::Settings {
+            quality: 100,
+            clipboard_png: extra,
+            ..Default::default()
         };
-        assert!(len <= out.capacity());
-        unsafe { out.set_len(len) };
+        let copy = crate::clipboard::Image::prepare(&dir, &prefs, &chart).unwrap();
+        let png = copy.png.as_deref().unwrap_or_default();
+        assert_eq!(!png.is_empty(), extra);
+        let path = std::fs::read_dir(dir.join("clipboard"))
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        let jpeg = std::fs::read(&path).unwrap();
+        assert_eq!(Some(&jpeg), copy.jpeg.as_ref());
         assert!(
-            len >= data.len(),
-            "format unavailable or session is interactive"
+            ultrahdr_rs::Decoder::new(&jpeg)
+                .unwrap()
+                .gainmap_jpeg()
+                .is_some()
         );
-        assert_eq!(&out[..data.len()], &data);
-        let pic = Scene::decode(&out[..len]).unwrap();
-        assert!((pic.pixels[160 * 640 + 624][1] - 3.).abs() < 0.03)
+        let name = CString::new(path.to_str().unwrap()).unwrap();
+        let out = Pasted::read(|ctx, file| unsafe {
+            sy_test_board(
+                name.as_ptr(),
+                png.as_ptr(),
+                png.len(),
+                ctx,
+                allocate_image,
+                file,
+            )
+        })
+        .unwrap();
+        assert_eq!(out.file, png.is_empty());
+        if out.file {
+            assert_eq!(out.bytes, name.as_bytes());
+        } else {
+            assert_eq!(&out.bytes[..png.len()], png);
+        }
+        let pic = out.decode().unwrap();
+        assert_eq!((pic.w, pic.h), (chart.w, chart.h));
+        if input.is_some() {
+            eprintln!(
+                "{}x{} jpg={} png={} gainmap=true source={:.4} paste={:.4}",
+                pic.w,
+                pic.h,
+                jpeg.len(),
+                png.len(),
+                chart.headroom(),
+                pic.headroom()
+            );
+            assert!(pic.headroom() > 1.1);
+        } else {
+            assert!((pic.pixels[160 * 640 + 624][1] - 3.).abs() < 0.05);
+        }
     }
+    std::fs::remove_dir_all(dir).unwrap();
 }
-
 #[test]
 fn cursor_belongs_to_one_physical_screen_at_a_mixed_scale_boundary() {
     let a = Screen {

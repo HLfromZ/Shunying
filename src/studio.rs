@@ -121,7 +121,10 @@ enum Reply {
     Cancel,
     Editor(Box<Session>),
     Pin(pin::Request),
-    Copy(Vec<u8>, Option<(crate::archive::Pending, Arc<Scene>)>),
+    Copy(
+        crate::clipboard::Image,
+        Option<(crate::archive::Pending, Arc<Scene>)>,
+    ),
     Text(String),
     SaveAs(crate::browser::SaveAs),
     Done(String),
@@ -194,11 +197,16 @@ pub fn launch(
             .send(Ok(Reply::Pin(pin::Request::external(img, surface))))
             .map_err(|_| "无法贴图")?;
     }
-    if profile.history_days != 0 && profile.history {
-        let folder = dir.clone();
-        let days = profile.history_days;
-        std::thread::spawn(move || crate::archive::expire(&folder, days));
-    }
+    let folder = dir.clone();
+    let days = if profile.history {
+        profile.history_days
+    } else {
+        0
+    };
+    std::thread::spawn(move || {
+        crate::clipboard::expire(&folder);
+        crate::archive::expire(&folder, days);
+    });
     crate::locale::select(&profile.language);
     let app = Studio::new(dir, profile, hidden, sender, receiver);
     cpui::run_in_background(options(), app).map_err(|e| e.to_string())?;
@@ -521,9 +529,9 @@ impl Studio {
             return;
         }
         if action == Action::Paste {
-            match desktop::paste_bytes() {
-                Ok(bytes) => self.run(app, Work::Task, move |_| {
-                    let img = Scene::decode(&bytes)?;
+            match desktop::paste_image() {
+                Ok(pasted) => self.run(app, Work::Task, move |_| {
+                    let img = pasted.decode()?;
                     let s = Surface::prepare(&img);
                     Ok(Reply::Pin(pin::Request::external(img, s)))
                 }),
@@ -608,14 +616,14 @@ impl Studio {
                 self.refresh_menu();
                 self.status = "已贴图 · 拖动移动，右键打开操作菜单".into();
             }
-            Ok(Reply::Copy(bytes, history)) => {
+            Ok(Reply::Copy(mut copy, history)) => {
                 #[cfg(target_os = "macos")]
-                if !desktop::copy_image(&bytes) {
-                    self.notice(app, "剪贴板正在使用".into());
+                if let Err(err) = copy.publish() {
+                    self.notice(app, err);
                     return;
                 }
                 if let Some((entry, img)) = history {
-                    self.history.copy(entry, img, bytes)
+                    self.history.copy(entry, img, &mut copy)
                 }
                 self.status = "已复制".into()
             }
@@ -650,6 +658,14 @@ impl Studio {
             let img = match item {
                 Item::File(path) => {
                     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+                    if op == Operation::Copy && output::unchanged(&bytes, false)?.is_some() {
+                        let copy = crate::clipboard::Image::from_jpeg(
+                            &dir,
+                            bytes,
+                            settings.clipboard_png,
+                        )?;
+                        return output::copy(copy, None);
+                    }
                     if op == Operation::Save
                         && let Some(original) = output::unchanged(&bytes, settings.png)?
                     {

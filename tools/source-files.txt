@@ -242,6 +242,7 @@ licenses/reviewed.json
 src/archive.rs
 src/browser.rs
 src/chrome.rs
+src/clipboard.rs
 src/controls.rs
 src/desktop.rs
 src/dx.rs

@@ -132,6 +132,45 @@ fn jpeg(
         .map_err(|e| e.to_string())?;
     Ok(result)
 }
+// macOS can put the PQ signal description in the ICC profile instead of
+// a top-level PNG cICP chunk. An explicit PNG declaration takes precedence.
+fn png_pq_primaries(info: &png::Info<'_>) -> Option<u8> {
+    let codes = if let Some(c) = info.coding_independent_code_points {
+        [
+            c.color_primaries,
+            c.transfer_function,
+            c.matrix_coefficients,
+            u8::from(c.is_video_full_range_image),
+        ]
+    } else {
+        let c = moxcms::ColorProfile::new_from_slice(info.icc_profile.as_deref()?)
+            .ok()?
+            .cicp?;
+        [
+            c.color_primaries as u8,
+            c.transfer_characteristics as u8,
+            c.matrix_coefficients as u8,
+            u8::from(c.full_range),
+        ]
+    };
+    match codes {
+        [p @ (1 | 9 | 12), 16, 0, 1] => Some(p),
+        _ => None,
+    }
+}
+
+fn pq_to_srgb([r, g, b]: Pixel, primaries: u8) -> Pixel {
+    match primaries {
+        9 => to_srgb([r, g, b]),
+        // Display P3, D65 white
+        12 => [
+            1.22494 * r - 0.22494 * g,
+            -0.042057 * r + 1.042057 * g,
+            -0.019638 * r - 0.078636 * g + 1.098274 * b,
+        ],
+        _ => [r, g, b],
+    }
+}
 impl Scene {
     pub fn from_fp16(
         Area { x, y, w, h }: Area,
@@ -231,23 +270,6 @@ impl Scene {
             }
         });
     }
-    #[cfg(any(windows, test))]
-    pub fn dib(&self) -> Vec<u8> {
-        let hdr = self.headroom() > 1.015;
-        let stride = self.w as usize * 4;
-        let mut bytes = vec![0; 40 + stride * self.h as usize];
-        bytes[..16].copy_from_slice(bytemuck::cast_slice(&[40u32, self.w, self.h, 0x00200001]));
-        bytes[40..]
-            .par_rchunks_exact_mut(stride)
-            .zip(self.pixels.par_chunks_exact(self.w as usize))
-            .for_each(|(row, src)| {
-                for (dst, &p) in row.as_chunks_mut::<4>().0.iter_mut().zip(src) {
-                    let [r, g, b] = if p == GAP { [0; 3] } else { Self::base(p, hdr) };
-                    *dst = [b, g, r, 255];
-                }
-            });
-        bytes
-    }
     pub fn rgba(&self) -> Vec<u8> {
         self.rgba_with_range(self.headroom() > 1.015)
     }
@@ -264,8 +286,11 @@ impl Scene {
             .collect::<Vec<_>>()
             .into_flattened()
     }
+    pub fn fits_jpeg(&self) -> bool {
+        self.w <= u16::MAX.into() && self.h <= u16::MAX.into()
+    }
     pub fn encode(&self, quality: u8) -> Result<Vec<u8>, String> {
-        if self.w > 65535 || self.h > 65535 {
+        if !self.fits_jpeg() {
             return Err("长图超过 JPEG 尺寸限制，请选择 PNG".into());
         }
         let max = self.headroom();
@@ -329,11 +354,7 @@ impl Scene {
             let reader = png::Decoder::new(std::io::Cursor::new(data))
                 .read_info()
                 .map_err(|e| e.to_string())?;
-            if let Some(profile) = reader.info().coding_independent_code_points
-                && profile.color_primaries == 9
-                && profile.transfer_function == 16
-                && profile.matrix_coefficients == 0
-            {
+            if let Some(primaries) = png_pq_primaries(reader.info()) {
                 let words = decoded.into_rgba16();
                 let (w, h) = words.dimensions();
                 static SIGNAL: OnceLock<Vec<f32>> = OnceLock::new();
@@ -349,7 +370,7 @@ impl Scene {
                         if v[3] == 0 {
                             GAP
                         } else {
-                            to_srgb([0, 1, 2].map(|c| inverse[v[c] as usize]))
+                            pq_to_srgb([0, 1, 2].map(|c| inverse[v[c] as usize]), primaries)
                         }
                     })
                     .collect();
@@ -489,22 +510,6 @@ fn unvisited_pixels_survive_both_png_modes() {
 }
 
 #[test]
-fn dib_matches_sdr_with_bottom_up_rows() {
-    let mut s = Scene::chart();
-    s.pixels[0] = [1., 0., 0.];
-    let bytes = s.dib();
-    for (row, source) in bytes[40..]
-        .chunks_exact(s.w as usize * 4)
-        .rev()
-        .zip(s.rgba().chunks_exact(s.w as usize * 4))
-    {
-        for (&b, p) in row.as_chunks::<4>().0.iter().zip(source.as_chunks::<4>().0) {
-            assert_eq!(b, [p[2], p[1], p[0], 255]);
-        }
-    }
-}
-
-#[test]
 fn fp16_subregion_matches_full_decode_with_padding() {
     let mut raw = vec![0; 40 * 6];
     for (i, b) in raw.as_chunks_mut::<2>().0.iter_mut().enumerate() {
@@ -522,4 +527,46 @@ fn fp16_subregion_matches_full_decode_with_padding() {
         full.crop(area).unwrap().pixels
     );
     assert!(Scene::from_fp16(area, 40, &raw[..239], 1.).is_err());
+}
+
+#[test]
+fn icc_pq_png_keeps_bt709_highlights_and_respects_explicit_sdr() {
+    let mut profile = moxcms::ColorProfile::new_srgb();
+    profile.cicp = Some(moxcms::CicpProfile {
+        color_primaries: moxcms::CicpColorPrimaries::Bt709,
+        transfer_characteristics: moxcms::TransferCharacteristics::Smpte2084,
+        matrix_coefficients: moxcms::MatrixCoefficients::Identity,
+        full_range: true,
+    });
+    let mut info = png::Info::with_size(2, 1);
+    info.icc_profile = Some(profile.encode().unwrap().into());
+    info.bit_depth = png::BitDepth::Sixteen;
+    info.color_type = png::ColorType::Rgba;
+    let rgb = [3., 1., 0.5];
+    let mut bytes = Vec::new();
+    {
+        let mut words = rgb.map(|c| pq_word(c).to_be()).to_vec();
+        words.extend([u16::MAX, 0, 0, 0, 0]);
+        let encoder = png::Encoder::with_info(&mut bytes, info.clone()).unwrap();
+        encoder
+            .write_header()
+            .unwrap()
+            .write_image_data(bytemuck::cast_slice(&words))
+            .unwrap();
+    }
+    let scene = Scene::decode(&bytes).unwrap();
+    for (actual, wanted) in scene.pixels[0].iter().zip(rgb) {
+        assert!((actual - wanted).abs() < 0.01, "{actual} != {wanted}");
+    }
+    assert_eq!(scene.pixels[1], GAP);
+    info.coding_independent_code_points = Some(png::CodingIndependentCodePoints {
+        color_primaries: 1,
+        transfer_function: 13,
+        matrix_coefficients: 0,
+        is_video_full_range_image: true,
+    });
+    assert_eq!(png_pq_primaries(&info), None);
+    info.coding_independent_code_points = None;
+    info.icc_profile = Some(vec![0; 155].into());
+    assert_eq!(png_pq_primaries(&info), None);
 }

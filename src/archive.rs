@@ -54,7 +54,11 @@ impl Pending {
         (remember && settings.history).then(|| Self {
             directory: dir.to_owned(),
             preview: thumb(img, 120, 76),
-            extension: if settings.png { "png" } else { "jpg" },
+            extension: if settings.png || !img.fits_jpeg() {
+                "png"
+            } else {
+                "jpg"
+            },
             days: settings.history_days,
             quality: settings.quality,
         })
@@ -87,7 +91,7 @@ impl Pending {
 // successful copies and pins from losing their history when quitting.
 enum Source {
     Image(std::sync::Arc<Scene>),
-    Png(Vec<u8>),
+    Encoded(Vec<u8>),
 }
 type EntryJob = (Pending, Source);
 #[derive(Default)]
@@ -103,7 +107,7 @@ impl Writer {
                 for (entry, source) in rx {
                     let result = match source {
                         Source::Image(img) => entry.store_image(&img),
-                        Source::Png(bytes) => entry.commit(&bytes),
+                        Source::Encoded(bytes) => entry.commit(&bytes),
                     };
                     if let Err(e) = result {
                         crate::studio::trace(format!("history write failed {e}"))
@@ -119,13 +123,21 @@ impl Writer {
     pub fn pin(&mut self, entry: Pending, scene: std::sync::Arc<Scene>) {
         self.push(entry, Source::Image(scene))
     }
-    pub fn copy(&mut self, entry: Pending, scene: std::sync::Arc<Scene>, png: Vec<u8>) {
-        let source = if entry.extension == "png" {
-            Source::Png(png)
+    pub fn copy(
+        &mut self,
+        entry: Pending,
+        scene: std::sync::Arc<Scene>,
+        image: &mut crate::clipboard::Image,
+    ) {
+        let bytes = if entry.extension == "png" {
+            image.png.take()
         } else {
-            Source::Image(scene)
+            image.jpeg.take()
         };
-        self.push(entry, source)
+        self.push(
+            entry,
+            bytes.map(Source::Encoded).unwrap_or(Source::Image(scene)),
+        )
     }
 }
 impl Drop for Writer {
@@ -137,7 +149,7 @@ impl Drop for Writer {
     }
 }
 
-fn real_directory(path: &Path) -> bool {
+pub(crate) fn real_directory(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|m| {
         #[cfg(windows)]
         {
@@ -615,20 +627,31 @@ fn queued_pin_and_copy_history_drain_on_exit() {
     let ticket = || Pending::prepare(&dir, &image, &settings, true).unwrap();
     let mut queue = Writer::default();
     queue.pin(ticket(), image.clone());
-    queue.copy(ticket(), image.clone(), image.clipboard_png().unwrap());
+    let mut copy = crate::clipboard::Image::prepare(&dir, &settings, &image).unwrap();
+    let jpg = copy.jpeg.clone().unwrap();
+    queue.copy(ticket(), image.clone(), &mut copy);
+    assert!(copy.jpeg.is_none());
     let png_settings = Settings {
         png: true,
+        clipboard_png: true,
         ..settings.clone()
     };
-    let png = image.clipboard_png().unwrap();
+    let mut compatible = crate::clipboard::Image::prepare(&dir, &png_settings, &image).unwrap();
+    let png = compatible.png.clone().unwrap();
     queue.copy(
         Pending::prepare(&dir, &image, &png_settings, true).unwrap(),
         image,
-        png.clone(),
+        &mut compatible,
     );
+    assert!(compatible.png.is_none());
     drop(queue);
     let files = Library::open(&dir).entries;
     assert_eq!(files.len(), 3);
+    assert!(
+        files
+            .iter()
+            .any(|entry| fs::read(&entry.file).unwrap() == jpg)
+    );
     for entry in &files {
         let bytes = std::fs::read(&entry.file).unwrap();
         if entry.file.extension().unwrap() == "png" {

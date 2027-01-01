@@ -43,7 +43,8 @@ impl Preferences {
                 .map(|_| "本地模型已就绪".to_owned())
                 .unwrap_or_else(|e| e)
         }
-        ui.column().w_fill().h_fill().p(24).gap(12).children(|ui| {
+        let gap = if self.other { 12 } else { 8 };
+        ui.column().w_fill().h_fill().p(24).gap(gap).children(|ui| {
             shell::title(
                 ui,
                 if self.other {
@@ -75,14 +76,13 @@ impl Preferences {
                     .items_center()
                     .gap(6)
                     .h(32)
-                    .disabled(s.png)
                     .children(|ui| {
                         shell::label(ui, "JPEG 质量");
                         ui.text(format!("{} %", s.quality))
                             .text_color(Color::hex(chrome::ACTIVE))
                             .w(70);
                         s.quality =
-                            shell::level(ui, "JPEG 质量", s.quality as u32, 1..=100, !s.png) as u8;
+                            shell::level(ui, "JPEG 质量", s.quality as u32, 1..=100, true) as u8;
                     });
                 ui.row()
                     .w_fill()
@@ -95,6 +95,26 @@ impl Preferences {
                             &mut s.capture_cursor,
                             crate::locale::t("截图时包含鼠标指针"),
                         );
+                    });
+                ui.row()
+                    .w_fill()
+                    .gap(6)
+                    .items_center()
+                    .h(34)
+                    .children(|ui| {
+                        shell::label(ui, "复制方式");
+                        for (extra, label) in [(false, "JPG 文件"), (true, "JPG 文件 + PNG 图像")]
+                        {
+                            let button = ui.button(crate::locale::t(label));
+                            let button = if s.clipboard_png == extra {
+                                button.primary()
+                            } else {
+                                button
+                            };
+                            if button.clicked() {
+                                s.clipboard_png = extra;
+                            }
+                        }
                     });
                 shell::group(ui, "保存位置");
                 ui.row().w_fill().items_center().gap(8).children(|ui| {

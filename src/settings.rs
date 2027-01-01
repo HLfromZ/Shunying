@@ -96,6 +96,7 @@ pub struct Settings {
     pub hdr: bool,
     pub quality: u8,
     pub png: bool,
+    pub clipboard_png: bool,
     pub history: bool,
     pub history_days: u16,
     pub silent_ocr: bool,
@@ -114,6 +115,7 @@ impl Default for Settings {
             hdr: true,
             quality: 97,
             png: false,
+            clipboard_png: false,
             history: false,
             history_days: 0,
             silent_ocr: false,
@@ -262,6 +264,12 @@ fn profile_roundtrip_preserves_mode_and_keys() {
     let mut s = Settings::load(&path).unwrap();
     s.ocr.mode = crate::recognition::OcrMode::External;
     s.quality = 100;
+    assert!(
+        !toml::from_str::<Settings>("png = true")
+            .unwrap()
+            .clipboard_png
+    );
+    s.clipboard_png = true;
     s.history = true;
     s.hotkeys.record_ink = s.hotkeys.screen_ink.clone();
     s.save(&path).unwrap();

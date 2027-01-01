@@ -246,18 +246,32 @@ int sy_snapshot(Screen screen, bool cursor, ReadView *view){
 }
 void sy_unlock(void *owner){if(owner)CFRelease(owner);}
 typedef uint8_t *(*Allocate)(void *,size_t);
-static bool writePasteboard(NSPasteboard *pb,const uint8_t* bytes,size_t len,bool text){
+static bool writePasteboard(NSPasteboard *pb,const char *path,const uint8_t *bytes,size_t len){
  @autoreleasepool {
-    NSData *data=[NSData dataWithBytes:bytes length:len];
     NSPasteboardItem *item=[NSPasteboardItem new];
-    if(![item setData:data forType:text?NSPasteboardTypeString:NSPasteboardTypePNG])return NO;
+    if(path){
+        NSString *p=[NSString stringWithUTF8String:path];
+        if(!p || ![item setString:[NSURL fileURLWithPath:p].absoluteString forType:NSPasteboardTypeFileURL])return NO;
+    }
+    if(!path || len){
+        NSData *data=[NSData dataWithBytes:bytes length:len];
+        if(![item setData:data forType:path?NSPasteboardTypePNG:NSPasteboardTypeString])return NO;
+    }
     [pb clearContents];
     return [pb writeObjects:@[item]];
  }
 }
-static size_t readPasteboard(NSPasteboard *pb,void *context,Allocate allocate){
+static size_t readPasteboard(NSPasteboard *pb,void *context,Allocate allocate,bool *file){
  @autoreleasepool{
    NSData *data=[pb dataForType:NSPasteboardTypePNG]?:[pb dataForType:@"public.jpeg"];
+   if(!data){
+      NSString *value=[pb stringForType:NSPasteboardTypeFileURL];
+      NSURL *url=value?[NSURL URLWithString:value]:nil;
+      if(url.isFileURL && !url.host.length && url.path.isAbsolutePath){
+          data=[url.path dataUsingEncoding:NSUTF8StringEncoding];
+          *file=true;
+      }
+   }
    if(!data){
       NSData *t=[pb dataForType:NSPasteboardTypeTIFF];
       if(t)data=[[NSBitmapImageRep imageRepWithData:t] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
@@ -269,17 +283,20 @@ static size_t readPasteboard(NSPasteboard *pb,void *context,Allocate allocate){
    return data.length;
  }
 }
-bool sy_copy(const uint8_t* bytes,size_t len,bool text){
- return writePasteboard(NSPasteboard.generalPasteboard,bytes,len,text);
+bool sy_copy(const char *path,const uint8_t* bytes,size_t len){
+ return writePasteboard(NSPasteboard.generalPasteboard,path,bytes,len);
 }
-size_t sy_paste(void *context,Allocate allocate){
- return readPasteboard(NSPasteboard.generalPasteboard,context,allocate);
+size_t sy_paste(void *context,Allocate allocate,bool *file){
+ return readPasteboard(NSPasteboard.generalPasteboard,context,allocate,file);
 }
-size_t sy_test_board(const uint8_t *data,size_t n,const uint8_t *dib,size_t dibLen,void *context,Allocate allocate){
+size_t sy_test_board(const char *path,const uint8_t *data,size_t n,void *context,Allocate allocate,bool *file){
  @autoreleasepool{
-   (void)dib;(void)dibLen;
    NSPasteboard *board=[NSPasteboard pasteboardWithUniqueName];
-   size_t count=writePasteboard(board,data,n,false)?readPasteboard(board,context,allocate):0;
+   bool ok=writePasteboard(board,path,data,n);
+   NSPasteboardItem *item=board.pasteboardItems.firstObject;
+   NSURL *url=[NSURL URLWithString:[item stringForType:NSPasteboardTypeFileURL]];
+   ok=ok && [url.path isEqualToString:[NSString stringWithUTF8String:path]] && item.types.count==(n?2:1);
+   size_t count=ok?readPasteboard(board,context,allocate,file):0;
    [board releaseGlobally];
    return count;
  }

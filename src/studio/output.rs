@@ -9,7 +9,7 @@ use crate::{
 };
 use std::{path::Path, sync::Arc, time::Instant};
 
-/// Only history's unedited Save action takes this shortcut. An edit or
+/// Only unedited history output takes this shortcut. An edit or
 /// an explicit format conversion always goes through the pixel pipeline.
 pub(super) fn unchanged(bytes: &[u8], png: bool) -> Result<Option<(u32, u32)>, String> {
     let wanted = if png {
@@ -41,6 +41,16 @@ pub(super) fn save(
     }
 }
 
+pub(super) fn copy(image: crate::clipboard::Image, history: Option<(Pending, Arc<Scene>)>) -> Job {
+    #[cfg(windows)]
+    let image = {
+        let mut image = image;
+        image.publish()?;
+        image
+    };
+    Ok(Reply::Copy(image, history))
+}
+
 pub(super) fn output(
     home: &Path,
     p: &Settings,
@@ -67,12 +77,8 @@ pub(super) fn output(
             save(home, p, bytes, (img.w, img.h), history())
         }
         Operation::Copy => {
-            let bytes = img.clipboard_png()?;
-            #[cfg(windows)]
-            if !crate::desktop::copy_image(&bytes, &img) {
-                return Err("剪贴板正在使用".into());
-            }
-            Ok(Reply::Copy(bytes, history().map(|entry| (entry, img))))
+            let image = crate::clipboard::Image::prepare(home, p, &img)?;
+            copy(image, history().map(|entry| (entry, img)))
         }
         Operation::Edit => Ok(Reply::Editor(Box::new(ready(
             screen,

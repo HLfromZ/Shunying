@@ -2,6 +2,7 @@
 mod archive;
 mod browser;
 mod chrome;
+mod clipboard;
 mod controls;
 mod desktop;
 #[cfg(windows)]

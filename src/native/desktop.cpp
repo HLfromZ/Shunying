@@ -1,6 +1,8 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <shellapi.h>
+#include <shlobj.h>
 #include <shellscalingapi.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
@@ -60,23 +62,54 @@ struct Payload {
         return true;
     }
 };
-extern "C" bool sy_copy_win(const uint8_t* buf,size_t n,const uint8_t *dib,size_t dibLen){
-    if(!dib){
+extern "C" bool sy_copy(const char *path,const uint8_t* buf,size_t n){
+    if(!path){
         int len=MultiByteToWideChar(CP_UTF8,0,(LPCSTR)buf,int(n),nullptr,0);
         std::wstring wide(len+1,0);MultiByteToWideChar(CP_UTF8,0,(LPCSTR)buf,int(n),wide.data(),len);
         Payload text(wide.data(),wide.size()*2);
         Board cb;return text.handle&&cb.ready&&EmptyClipboard()&&text.publish(CF_UNICODETEXT);
     }
+    const int count=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path,-1,nullptr,0);
+    if(!count)return false;
+    // CF_HDROP contains a double-NUL-terminated list of UTF-16 paths.
+    std::vector<uint8_t> drop(sizeof(DROPFILES)+(size_t(count)+1)*sizeof(wchar_t));
+    auto header=reinterpret_cast<DROPFILES*>(drop.data());
+    header->pFiles=sizeof(DROPFILES);
+    header->fWide=TRUE;
+    if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path,-1,reinterpret_cast<wchar_t*>(header+1),count))return false;
+    Payload file(drop.data(),drop.size());
+    if(!file.handle)return false;
+    if(!n){
+        Board cb;
+        return cb.ready&&EmptyClipboard()&&file.publish(CF_HDROP);
+    }
     UINT png=RegisterClipboardFormatW(L"PNG"),mime=RegisterClipboardFormatW(L"image/png");
-    Payload data(buf,n),alias(buf,n),bitmap(dib,dibLen);
-    if(!png||!mime||!data.handle||!alias.handle||!bitmap.handle)return false;
+    Payload data(buf,n),alias(buf,n);
+    if(!png||!mime||!data.handle||!alias.handle)return false;
     Board cb;
-    if(!cb.ready||!EmptyClipboard()||!data.publish(png))return false;
-    alias.publish(mime);
-    return bitmap.publish(CF_DIB);
+    if(!cb.ready||!EmptyClipboard()||!file.publish(CF_HDROP))return false;
+    // Once CF_HDROP is visible its file must stay alive even if an alias fails.
+    bool native=data.publish(png);
+    bool web=alias.publish(mime);
+    if(native || web)return true;
+    return !EmptyClipboard();
 }
 using Allocate=uint8_t*(*)(void*,size_t);
-extern "C" size_t sy_paste(void *context,Allocate allocate){
+static size_t pasteFile(HDROP drop,void *context,Allocate allocate){
+    if(!drop || DragQueryFileW(drop,0xffffffff,nullptr,0)!=1)return 0;
+    UINT length=DragQueryFileW(drop,0,nullptr,0);
+    if(length<3||length>32767)return 0;
+    std::wstring path(length+1,0);
+    if(DragQueryFileW(drop,0,path.data(),length+1)!=length)return 0;
+    if(path[1]!=L':'||path[2]!=L'\\')return 0;
+    const auto drive=GetDriveTypeW(path.substr(0,3).c_str());
+    if(drive!=DRIVE_FIXED&&drive!=DRIVE_REMOVABLE)return 0;
+    int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,path.data(),length,nullptr,0,nullptr,nullptr);
+    if(!n)return 0;
+    auto dst=allocate(context,n);
+    return dst?WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,path.data(),length,reinterpret_cast<char*>(dst),n,nullptr,nullptr):0;
+}
+extern "C" size_t sy_paste(void *context,Allocate allocate,bool *file){
     Board cb;if(!cb.ready)return 0;
     for(auto fmt:{L"PNG",L"image/png",L"JPEG",L"image/jpeg"}){
         auto obj=GetClipboardData(RegisterClipboardFormatW(fmt));
@@ -88,6 +121,10 @@ extern "C" size_t sy_paste(void *context,Allocate allocate){
         if(dst)memcpy(dst,mem,n);
         GlobalUnlock(obj);
         return dst?n:0;
+    }
+    if(auto n=pasteFile(static_cast<HDROP>(GetClipboardData(CF_HDROP)),context,allocate)){
+        *file=true;
+        return n;
     }
     auto bitmap=GetClipboardData(CF_DIB);
     if(!bitmap)return 0;
@@ -299,15 +336,18 @@ extern "C" void sy_language(uint8_t *dst,int n){
 }
 
 // Only run in an empty, noninteractive test session. Never touch the user's desktop.
-extern "C" size_t sy_test_board(const uint8_t *data,size_t n,const uint8_t *dib,size_t dibLen,void *context,Allocate allocate){
+extern "C" size_t sy_test_board(const char* path,const uint8_t *data,size_t n,void *context,Allocate allocate,bool *file){
  DWORD session=1,used=0;
  USEROBJECTFLAGS flags{};
  if(!ProcessIdToSessionId(GetCurrentProcessId(),&session)||session!=0||
     !GetUserObjectInformationW(GetProcessWindowStation(),UOI_FLAGS,&flags,sizeof(flags),&used)||
     (flags.dwFlags&WSF_VISIBLE)||CountClipboardFormats()!=0)return 0;
- if(!sy_copy_win(data,n,dib,dibLen))return 0;
+ if(!sy_copy(path,data,n))return 0;
  DWORD sequence=GetClipboardSequenceNumber();
- auto count=sy_paste(context,allocate);
+ bool ok=IsClipboardFormatAvailable(CF_HDROP)&&!IsClipboardFormatAvailable(CF_DIB)
+     &&!!IsClipboardFormatAvailable(RegisterClipboardFormatW(L"PNG"))==!!n
+     &&!!IsClipboardFormatAvailable(RegisterClipboardFormatW(L"image/png"))==!!n;
+ auto count=ok?sy_paste(context,allocate,file):0;
  Board cb;
  if(cb.ready&&GetClipboardSequenceNumber()==sequence)EmptyClipboard();
  return count;
