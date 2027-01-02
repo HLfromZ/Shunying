@@ -315,6 +315,29 @@ static gboolean focus_canvas(gpointer name) {
     gdk_x11_display_error_trap_pop_ignored(gdk);
     return G_SOURCE_REMOVE;
 }
+// The transparent drawing sheet takes focus after mapping. Keep its tools
+// above it without taking focus away from the drawing surface.
+static gboolean raise_tools(gpointer data) {
+    (void)data;
+    gdk_x11_display_error_trap_push(gdk);
+    Window tools = own_window("Shunying | Tools");
+    if (tools) {
+        XEvent event = {0};
+        event.xclient.type = ClientMessage;
+        event.xclient.window = tools;
+        event.xclient.message_type = atom("_NET_WM_STATE");
+        event.xclient.format = 32;
+        event.xclient.data.l[0] = 1; // _NET_WM_STATE_ADD
+        event.xclient.data.l[1] = atom("_NET_WM_STATE_ABOVE");
+        event.xclient.data.l[3] = 1;
+        XSendEvent(display, DefaultRootWindow(display), False,
+                   SubstructureRedirectMask | SubstructureNotifyMask, &event);
+        XRaiseWindow(display, tools);
+        XFlush(display);
+    }
+    gdk_x11_display_error_trap_pop_ignored(gdk);
+    return G_SOURCE_REMOVE;
+}
 static void place(void *arg) {
     Placement *p = arg;
     if (!display) {
@@ -344,6 +367,8 @@ static void place(void *arg) {
             }
             XMoveResizeWindow(display, win, p->x, p->y, MAX(p->w, 1), MAX(p->h, 1));
             XRaiseWindow(display, win);
+            if (!strcmp(p->name, "Shunying | Ink") || !strcmp(p->name, "Shunying | Tools"))
+                g_timeout_add(35, raise_tools, NULL);
             if (p->mode == 5)
                 g_timeout_add_full(G_PRIORITY_DEFAULT, 35, focus_canvas, g_strdup(p->name), g_free);
         }

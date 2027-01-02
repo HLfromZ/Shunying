@@ -254,11 +254,13 @@ impl Ink {
         }
     }
     pub fn toggle(&mut self) {
+        self.tools.cancel_color(&mut self.ed);
         self.toolbar = !self.toolbar;
         self.suspended = false;
         self.bar_height = 0.
     }
     pub fn pause(&mut self) {
+        self.tools.cancel_color(&mut self.ed);
         #[cfg(not(target_os = "linux"))]
         {
             self.inbound = None;
@@ -444,7 +446,7 @@ impl Ink {
             if let (Some(Intent::Cancel), _) = self.tools.input(&mut self.ed, ui, p, None, false) {
                 self.toggle()
             }
-            if !self.tools.typing {
+            if !self.tools.typing && !self.tools.choosing() {
                 self.ed.delete_selection_key(ui);
             }
             if self.bar_height != Palette::height(&self.ed) {
@@ -458,7 +460,8 @@ impl Ink {
             if self.ed.tool != Tool::Crop && !self.ed.tool.entry() && ui.input().released {
                 self.placed = None;
             }
-            ui.custom_area(10002, Sizing::FILL, Sizing::FILL);
+            ui.custom_area(10002, Sizing::FILL, Sizing::FILL)
+                .track_pointer();
         } else {
             self.ed.expire();
             let draw = self.ed.tool != Tool::Crop;
@@ -478,23 +481,26 @@ impl Ink {
             ui.set_click_through(!draw);
             if draw {
                 ui.set_cursor(CursorIcon::Crosshair);
-                if !self.ed.commands(ui, keys) {
-                    let p = platform::local(SHEET, ui.pointer());
-                    #[cfg(any(windows, target_os = "linux"))]
-                    let p = p.or_else(|| {
-                        crate::desktop::cursor(self.screen)
-                            .map(|p| (p.0 - self.bounds().x, p.1 - self.bounds().y))
-                    });
-                    if let Some(p) = p {
-                        let input = ui.input();
-                        if input.secondary {
-                            self.ed.remove_at(p)
-                        } else if input.pressed
-                            || self.ed.building
-                            || self.ed.dragging() && (input.released || input.down)
-                        {
-                            self.ed.pointer(p, input.pressed, input.released)
-                        }
+                let p = platform::local(SHEET, ui.pointer());
+                #[cfg(any(windows, target_os = "linux"))]
+                let p = p.or_else(|| {
+                    crate::desktop::cursor(self.screen)
+                        .map(|p| (p.0 - self.bounds().x, p.1 - self.bounds().y))
+                });
+                if self.tools.choosing() {
+                    self.tools
+                        .live_color(&mut self.ed, ui, p, self.screen, self.area);
+                } else if !self.ed.commands(ui, keys)
+                    && let Some(p) = p
+                {
+                    let input = ui.input();
+                    if input.secondary {
+                        self.ed.remove_at(p)
+                    } else if input.pressed
+                        || self.ed.building
+                        || self.ed.dragging() && (input.released || input.down)
+                    {
+                        self.ed.pointer(p, input.pressed, input.released)
                     }
                 }
             }
@@ -519,7 +525,7 @@ impl Ink {
         }
         #[cfg(not(target_os = "linux"))]
         if let Some(n) = &self.inbound {
-            n.configure(&self.ed, self.toolbar)
+            n.configure(&self.ed, self.toolbar && !self.tools.choosing())
         }
         self.share();
         if ui.input().released && std::env::var_os("SHUNYING_TRACE").is_some() {

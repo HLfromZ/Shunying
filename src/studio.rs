@@ -1125,6 +1125,15 @@ impl App for Studio {
                 let other = &mut self.others[i];
                 other.attach(ui);
                 let inside = desktop::cursor(other.screen).is_some();
+                if active.palette.choosing() {
+                    if ui.take_key(Key::Escape) || ui.input().secondary {
+                        active.palette.cancel_color(&mut active.editor);
+                        ui.waker().wake();
+                    }
+                    ui.custom_area(other.tag, Sizing::FILL, Sizing::FILL)
+                        .revision(other.editor.revision);
+                    return;
+                }
                 if !active.editor.dragging()
                     && (ui.input().pressed || active.editor.area.is_none() && inside)
                 {

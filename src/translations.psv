@@ -154,3 +154,9 @@ SDR 亮度|SDR 亮度|SDR brightness|SDR 明るさ|SDR Helligkeit|Intensité SDR
 最近使用|最近使用|Recent|履歴|Zuletzt|Récentes|최근 색상|Recentes|Recientes|Recenti|Недавние
 常用颜色可收藏到这里|常用顏色可收藏到這裡|Save your favorite colors here|よく使う色をここに登録|Farben hier speichern|Ajoutez vos couleurs ici|자주 쓰는 색상을 저장하세요|Salve suas cores aqui|Guarda tus colores aquí|Salva i colori preferiti qui|Сохраняйте цвета здесь
 选色后自动记录|選色後自動記錄|Colors appear as you pick them|選んだ色がここに表示されます|Gewählte Farben erscheinen hier|Vos couleurs apparaîtront ici|선택한 색상이 표시됩니다|As cores aparecerão aqui|Aquí verás los colores elegidos|Qui appariranno i colori scelti|Здесь появятся цвета
+取色|取色|Pick|採色|Pipette|Pipette|추출|Captar|Tomar|Preleva|Пипетка
+调色盘|調色盤|Palette|パレット|Palette|Palette|팔레트|Paleta|Paleta|Tavolozza|Палитра
+无像素|無像素|No pixel|透明領域|Kein Pixel|Aucun pixel|픽셀 없음|Sem pixel|Sin píxel|Nessun pixel|Нет пикселя
+取色失败，点击重试|取色失敗，點擊重試|Couldn’t pick a color. Click to retry|採色できません。クリックして再試行|Farbe nicht erfasst. Erneut klicken|Échec. Cliquer pour réessayer|추출 실패. 다시 클릭|Falha. Clique para repetir|Error. Haz clic para reintentar|Errore. Fai clic per riprovare|Ошибка. Нажмите для повтора
+正在取色…|正在取色…|Sampling…|採色中…|Farbe wird erfasst…|Prélèvement…|색상 추출 중…|Capturando…|Capturando…|Prelievo…|Получение цвета…
+点击标注区域取色|點擊標註區域取色|Click the canvas to pick a color|画面をクリックして採色|Klicken, um eine Farbe aufzunehmen|Cliquez dans la zone pour prélever une couleur|영역을 클릭해 색상 추출|Clique na área para obter a cor|Haz clic en el área para tomar el color|Fai clic sull’area per scegliere il colore|Нажмите на область для выбора цвета

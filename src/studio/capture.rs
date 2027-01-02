@@ -358,6 +358,17 @@ pub(super) fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &mut Settings) -> 
         let reported = reported.or_else(|| desktop::cursor(s.screen));
         reported
     };
+    if s.palette.choosing() {
+        let pixel = p.filter(|q| {
+            !s.palette.sampling() || s.workspace.as_ref().is_none_or(|ws| ws.contains(*q))
+        });
+        s.palette.color_input(ed, ui, pixel);
+        // The magnifier must follow motion within the same image even without a button held.
+        ui.custom_area(s.tag, Sizing::FILL, Sizing::FILL)
+            .track_pointer()
+            .revision(ed.revision);
+        return None;
+    }
     if !s.record
         && !s.waiting
         && !ed.dragging()

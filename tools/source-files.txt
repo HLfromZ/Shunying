@@ -263,7 +263,9 @@ src/native/win_display.cpp
 src/native/win_ink.cpp
 src/palette.rs
 src/palette/actions.rs
+src/palette/chooser.rs
 src/palette/colors.rs
+src/palette/mixer.rs
 src/palette/record.rs
 src/panorama.rs
 src/picker.rs

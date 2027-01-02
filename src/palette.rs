@@ -15,6 +15,8 @@ pub struct Palette {
     pub anchor: Option<(f32, f32)>,
     dragging: Option<((f32, f32), (f32, f32))>,
     channel: ColorSlot,
+    mode: Option<chooser::Mode>,
+    opener: Option<usize>,
     favorite_page: usize,
     context: Option<(Tool, Option<usize>)>,
     field: Option<String>,
@@ -25,7 +27,9 @@ pub struct Palette {
     pub allow_window: bool,
 }
 mod actions;
+mod chooser;
 mod colors;
+mod mixer;
 mod record;
 use actions::*;
 #[cfg(any(not(target_os = "linux"), test))]
@@ -222,6 +226,10 @@ impl Palette {
         recording: Option<&mut crate::settings::RecordingConfig>,
         long: bool,
     ) -> (Option<Intent>, bool) {
+        if self.choosing() {
+            self.color_input(ed, ui, p);
+            return (None, true);
+        }
         let rec = recording.is_some();
         let context = (ed.tool, ed.selected());
         self.clamp_favorite_page(ed);
@@ -377,6 +385,9 @@ impl Palette {
             let t = ((px - b.x) / b.w).clamp(0., 1.);
             ed.set_fraction(t);
         }
+        if !rec && Self::color_tool(ed) && self.open_color(ed, ui, r, p) {
+            return (None, true);
+        }
         let mut picked = None;
         if let Some(config) = recording {
             let before = *config;
@@ -469,6 +480,9 @@ impl Palette {
         let Some(r) = self.bounds.filter(|_| long || ed.live || !ed.dragging()) else {
             return;
         };
+        if self.draw_chooser(c, ed, r) {
+            return;
+        }
         if !ed.live {
             c.f.shadow(r, PANEL_RADIUS, 9., 3., Color::hex(0).alpha(0.27), None);
         }
@@ -542,6 +556,7 @@ impl Palette {
         }
         if Self::color_tool(ed) {
             self.draw_colors(c, ed, r);
+            self.draw_openers(c, r);
             let track = cell(BRIGHTNESS);
             let y = track.y + 14.;
             c.tile(Rect::new(r.x + 12., track.y - 5., r.w - 24., 1.), EDGE);
@@ -933,12 +948,19 @@ impl Palette {
                         ui.focus(&edit);
                     }
                     let enter = edit.submitted();
-                    if (clicked(&ui.button(crate::locale::t("应用")).small().response()) || enter)
+                    let apply = ui.button(crate::locale::t("应用")).small().response();
+                    if (clicked(&apply) || enter)
                         && let Some(rgb) = hex(field)
                     {
                         picked = Some(rgb)
                     }
-                    for &rgb in &[0x0b0e14, 0xc5abf8, 0xfe9e48] {
+                    let swatches = [0x0b0e14, 0xc5abf8, 0xfe9e48];
+                    // Reserve room for the two fixed color actions in every locale.
+                    let end = apply.rect().x + apply.rect().w;
+                    let reserved = if ed.selected().is_some() { 38. } else { 0. };
+                    let count =
+                        (((r.x + 476. - reserved - end) / 29.) as usize).min(swatches.len());
+                    for &rgb in &swatches[..count] {
                         ui.container(Style::row().bg(Color::hex(rgb)).rounded(4))
                             .children(|ui| {
                                 if clicked(&ui.button(" ").small().ghost().w(23).response()) {
@@ -947,7 +969,14 @@ impl Palette {
                             });
                     }
                     if ed.selected().is_some()
-                        && clicked(&ui.button(crate::locale::t("删除选中")).small().response())
+                        && clicked(
+                            &ui.button(crate::locale::t("删除选中"))
+                                .icon(Icon::Trash)
+                                .icon_only()
+                                .tooltip(crate::locale::t("删除选中"))
+                                .small()
+                                .response(),
+                        )
                     {
                         ed.delete()
                     }

@@ -246,9 +246,9 @@ System frameworks, GTK, libportal, PipeWire, libpulse, X11, Tesseract, FFmpeg, f
 | [synstructure-0.14.0](https://crates.io/crates/synstructure/0.14.0) | macOS, Windows, Linux | MIT | [LICENSE](licenses/219920e865eee70b.txt) |
 | [sys-locale-0.3.2](https://crates.io/crates/sys-locale/0.3.2) | macOS, Windows, Linux | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/c71d239df91726fc.txt) · [LICENSE-MIT](licenses/5cc390ab5e5e6507.txt) |
 | [thiserror-1.0.69](https://crates.io/crates/thiserror/1.0.69) | Linux | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [thiserror-2.0.30](https://crates.io/crates/thiserror/2.0.30) | macOS, Windows, Linux | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
+| [thiserror-2.0.32](https://crates.io/crates/thiserror/2.0.32) | macOS, Windows, Linux | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [thiserror-impl-1.0.69](https://crates.io/crates/thiserror-impl/1.0.69) | Linux | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
-| [thiserror-impl-2.0.30](https://crates.io/crates/thiserror-impl/2.0.30) | macOS, Windows, Linux | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
+| [thiserror-impl-2.0.32](https://crates.io/crates/thiserror-impl/2.0.32) | macOS, Windows, Linux | MIT OR Apache-2.0 | [LICENSE-APACHE](licenses/62c7a1e35f564068.txt) · [LICENSE-MIT](licenses/23f18e03dc49df91.txt) |
 | [tiny-keccak-2.0.2](https://crates.io/crates/tiny-keccak/2.0.2) | Linux | CC0-1.0 | [LICENSE](licenses/a2010f343487d3f7.txt) |
 | [tiny-skia-0.11.4](https://crates.io/crates/tiny-skia/0.11.4) | Linux | BSD-3-Clause | [LICENSE](licenses/6d41e05f1d54fe72.txt) |
 | [tiny-skia-path-0.11.4](https://crates.io/crates/tiny-skia-path/0.11.4) | Linux | BSD-3-Clause | [LICENSE](licenses/6d41e05f1d54fe72.txt) |

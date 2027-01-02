@@ -130,6 +130,9 @@ impl Workspace {
             self.shown = Some((rect, size))
         }
     }
+    pub fn contains(&self, p: P) -> bool {
+        hit(self.view, p)
+    }
     fn can_pan(&self, ed: &Editor, p: P) -> bool {
         if !hit(self.view, p) {
             return false;
