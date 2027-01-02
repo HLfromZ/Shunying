@@ -94,6 +94,7 @@ pub(crate) enum Intent {
     Png,
     Pin,
     Ocr,
+    Scan,
     Scroll,
     Record,
     Cancel,
@@ -113,6 +114,7 @@ struct Session {
     picker: crate::picker::Picker,
     reader: crate::recognition::Selection,
     readout: Option<String>,
+    scanner: Option<crate::scanner::Panel>,
     record: bool,
     workspace: Option<crate::workspace::Workspace>,
     began: Instant,
@@ -227,6 +229,15 @@ fn worker(tx: Sender<Job>, wake: Waker, op: impl FnOnce() -> Job + Send + 'stati
     });
 }
 impl Session {
+    fn scan(&mut self) {
+        if let Some(area) = self.editor.area {
+            self.scanner = Some(crate::scanner::Panel::start(
+                Arc::clone(&self.editor.base),
+                area,
+            ));
+            self.editor.touch();
+        }
+    }
     fn id(&self) -> Window {
         if self.tag == 1 {
             stage()
@@ -685,7 +696,7 @@ impl Studio {
         };
         let settings = self.profile.clone();
         let dir = self.dir.clone();
-        if op == Operation::Edit || op == Operation::Pin {
+        if matches!(op, Operation::Edit | Operation::Pin | Operation::Scan) {
             app.hide_window(Window::MAIN)
         }
         self.run(app, Work::Task, move |_| {
@@ -1125,6 +1136,16 @@ impl App for Studio {
                 let other = &mut self.others[i];
                 other.attach(ui);
                 let inside = desktop::cursor(other.screen).is_some();
+                if active.scanner.is_some() {
+                    if ui.take_key(Key::Escape) || ui.input().secondary {
+                        active.scanner = None;
+                        active.editor.touch();
+                        ui.waker().wake();
+                    }
+                    ui.custom_area(other.tag, Sizing::FILL, Sizing::FILL)
+                        .revision(other.editor.revision);
+                    return;
+                }
                 if active.palette.choosing() {
                     if ui.take_key(Key::Escape) || ui.input().secondary {
                         active.palette.cancel_color(&mut active.editor);
@@ -1169,7 +1190,10 @@ impl App for Studio {
                 self.profile.annotations = styles;
             }
             if let Some(done) = done {
-                if done == Intent::Ocr && active.readout.is_none() {
+                if done == Intent::Scan {
+                    active.scan();
+                    ui.request_repaint()
+                } else if done == Intent::Ocr && active.readout.is_none() {
                     active.reader.show();
                     ui.request_repaint()
                 } else {
@@ -1241,6 +1265,9 @@ impl App for Studio {
                         },
                         &s.editor,
                     )
+                }
+                if s.scanner.is_some() {
+                    return;
                 }
                 if s.reader.active {
                     s.reader.paint(frame, s.editor.zoom, s.editor.offset);

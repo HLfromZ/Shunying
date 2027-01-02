@@ -26,6 +26,7 @@ mod png_output;
 mod reader_process;
 mod recognition;
 mod saved;
+mod scanner;
 mod scene;
 mod settings;
 mod shell;
@@ -72,7 +73,7 @@ fn entry() -> Result<String, String> {
     #[cfg(target_os = "linux")]
     if !matches!(
         std::env::args().nth(1).as_deref(),
-        Some("--chart" | "--levels" | "--inspect" | "--ocr" | "--import-039")
+        Some("--chart" | "--levels" | "--inspect" | "--ocr" | "--scan" | "--import-039")
     ) {
         linux::prepare()?;
     }
@@ -115,9 +116,12 @@ fn entry() -> Result<String, String> {
             .collect::<Vec<_>>()
             .join(" "));
     }
-    if command == "--inspect" || command == "--ocr" {
+    if matches!(command, "--inspect" | "--ocr" | "--scan") {
         let bytes = std::fs::read(path()?).map_err(|e| e.to_string())?;
         let img = Scene::decode(&bytes)?;
+        if command == "--scan" {
+            return scanner::scan_file(&img);
+        }
         return if command == "--ocr" {
             recognition::read(&img, &prefs.ocr).map(|t| recognition::plain(&t))
         } else {
@@ -212,9 +216,10 @@ fn entry() -> Result<String, String> {
                 None => Ok(saved.message),
             })
         }
-        _ => {
-            Err("支持 --screens、--bench、--capture、--record、--chart、--ocr 和 --inspect".into())
-        }
+        _ => Err(
+            "支持 --screens、--bench、--capture、--record、--chart、--ocr、--scan 和 --inspect"
+                .into(),
+        ),
     }
 }
 fn save(scene: &Scene, path: PathBuf) -> Result<String, String> {

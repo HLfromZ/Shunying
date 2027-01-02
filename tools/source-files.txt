@@ -41,6 +41,7 @@ licenses/1a2f5c12ddc934d5.txt
 licenses/1bc7e6f475b3ec99.txt
 licenses/1cb6f4dee8c649f1.txt
 licenses/1e2b7ade3fb22813.txt
+licenses/20c7855c364d57ea.txt
 licenses/219920e865eee70b.txt
 licenses/23860c2a7b5d96b2.txt
 licenses/23f18e03dc49df91.txt
@@ -106,6 +107,7 @@ licenses/65fc947f4bac882a.txt
 licenses/6652c868f35dfe5e.txt
 licenses/67aaaa760dad480d.txt
 licenses/68d7c3ae5b131ec5.txt
+licenses/696759d65dfe558f.txt
 licenses/69c62cda6938d510.txt
 licenses/6c1e5d0ccf5e8951.txt
 licenses/6d41e05f1d54fe72.txt
@@ -129,13 +131,17 @@ licenses/83c1763356e822ad.txt
 licenses/84b34dd7608f7fb9.txt
 licenses/8569ebf6bf52937b.txt
 licenses/861399f8c21c042b.txt
+licenses/865b180617725f20.txt
 licenses/875e64a5df9f892e.txt
 licenses/8764a597675778dd.txt
+licenses/88f90e4a629df87b.txt
 licenses/898b1ae9821e98da.txt
 licenses/89a9cb2b03db7fb1.txt
 licenses/8ada45cd9f843acf.txt
+licenses/8b43ce8accd61e9d.txt
 licenses/8ce0830173fdac60.txt
 licenses/90bf2d659c430451.txt
+licenses/946c9835d8034d24.txt
 licenses/9520ccef8aacc5e4.txt
 licenses/95bd3988beee069f.txt
 licenses/9721ceff2b18ef8f.txt
@@ -188,6 +194,7 @@ licenses/d2e7ec5355c96eea.txt
 licenses/d30047bca3b51663.txt
 licenses/d4aca2f5936fa638.txt
 licenses/d64ac6ba60c73521.txt
+licenses/da28ccc6b158fc2d.txt
 licenses/db11fec9946737df.txt
 licenses/e3ba223bb1423f0a.txt
 licenses/e4705ddab847449a.txt
@@ -276,6 +283,8 @@ src/reader_process.rs
 src/recognition.rs
 src/recognition/paddle.rs
 src/saved.rs
+src/scanner.rs
+src/scanner/panel.rs
 src/scene.rs
 src/settings.rs
 src/shell.rs

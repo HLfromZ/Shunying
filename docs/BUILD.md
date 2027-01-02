@@ -36,6 +36,8 @@ cargo clippy --release --locked --features installed --all-targets -- -D warning
 
 用 python3 tools/build.py --test --media target/media-tests 运行包含外部 FFmpeg 的样片测试。Windows 默认跳过会操作系统剪贴板的测试，仅在独立的空白测试会话中执行。用 --chart test.jpg 生成 20 档测试图，用 --levels test.jpg 检查亮度级别，用 --inspect test.jpg 检查尺寸和亮度范围。录屏验证应另用真实桌面和动态内容，记录实际捕获的不同帧数。
 
+用 `--scan 图片路径` 在本机识别条形码和二维码。每行输出格式名和识别内容，以制表符分隔，控制字符使用转义表示。命令输出可能包含私密信息，设置 SHUNYING_REPORT 时会写入对应文件
+
 ## 依赖与声明
 
 每次更新瞬影，先在联网环境运行 `python3 tools/check_versions.py`。对照检查结果更新工具链、直接依赖、构建依赖与工作流。选用最新稳定版，跨主版本时迁移相关接口。检查脚本用于维护，普通构建不需要联网查版本

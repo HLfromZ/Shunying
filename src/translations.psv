@@ -160,3 +160,13 @@ SDR 亮度|SDR 亮度|SDR brightness|SDR 明るさ|SDR Helligkeit|Intensité SDR
 取色失败，点击重试|取色失敗，點擊重試|Couldn’t pick a color. Click to retry|採色できません。クリックして再試行|Farbe nicht erfasst. Erneut klicken|Échec. Cliquer pour réessayer|추출 실패. 다시 클릭|Falha. Clique para repetir|Error. Haz clic para reintentar|Errore. Fai clic per riprovare|Ошибка. Нажмите для повтора
 正在取色…|正在取色…|Sampling…|採色中…|Farbe wird erfasst…|Prélèvement…|색상 추출 중…|Capturando…|Capturando…|Prelievo…|Получение цвета…
 点击标注区域取色|點擊標註區域取色|Click the canvas to pick a color|画面をクリックして採色|Klicken, um eine Farbe aufzunehmen|Cliquez dans la zone pour prélever une couleur|영역을 클릭해 색상 추출|Clique na área para obter a cor|Haz clic en el área para tomar el color|Fai clic sull’area per scegliere il colore|Нажмите на область для выбора цвета
+扫码|掃碼|Scan|読取|Scan|Scan|스캔|Ler|Leer|Leggi|Скан
+正在扫码…|正在掃碼…|Scanning…|読み取り中…|Scannen…|Lecture…|스캔 중…|Lendo…|Leyendo…|Lettura…|Сканирование…
+扫码未完成|掃碼未完成|Scan failed|読取失敗|Scan fehlgeschlagen|Échec de la lecture|스캔 실패|Falha na leitura|Error al leer|Lettura fallita|Ошибка сканирования
+未发现条形码或二维码|未發現條碼或二維碼|No barcode or QR code found|コードが見つかりません|Kein Code gefunden|Aucun code détecté|코드가 없습니다|Nenhum código encontrado|No se encontró ningún código|Nessun codice trovato|Коды не найдены
+上一个|上一個|Previous|前へ|Zurück|Précédent|이전|Anterior|Anterior|Precedente|Назад
+下一个|下一個|Next|次へ|Weiter|Suivant|다음|Próximo|Siguiente|Successivo|Далее
+打开链接|開啟連結|Open link|リンクを開く|Link öffnen|Ouvrir le lien|링크 열기|Abrir link|Abrir enlace|Apri link|Открыть ссылку
+无法打开链接|無法開啟連結|Cannot open link|開けません|Fehler beim Öffnen|Ouverture impossible|열 수 없음|Não foi possível abrir|No se pudo abrir|Apertura non riuscita|Ошибка открытия
+已复制|已複製|Copied|コピー済み|Kopiert|Copié|복사됨|Copiado|Copiado|Copiato|Скопировано
+剪贴板正忙|剪貼簿忙碌中|Clipboard busy|使用中|Zwischenablage belegt|Presse-papiers occupé|클립보드 사용 중|Área ocupada|Portapapeles ocupado|Appunti occupati|Буфер занят

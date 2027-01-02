@@ -1,6 +1,6 @@
 [package]
 name = "shunying"
-version = "0.8.1"
+version = "0.8.2"
 license = "Apache-2.0"
 readme = "README.md"
 edition = "2024"
@@ -12,6 +12,8 @@ description = "瞬影 · HDR capture and annotation studio"
 installed = []
 
 [dependencies]
+rxing = { version = "0.9.4", default-features = false, features = ["decoders", "multi_barcode_readers", "qrcode", "oned", "encoding_rs"] }
+url = "2.5.9"
 semver = "1.0.28"
 serde_json = "1.0.158"
 sha2 = "0.11.3"
@@ -45,6 +47,9 @@ windows = { version = "0.101.0", features = [
   "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi",
   "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_System_Com"
 ] }
+
+[dev-dependencies]
+rxing = { version = "0.9.4", default-features = false, features = ["encoders"] }
 
 [build-dependencies]
 cc = "1.17.0"

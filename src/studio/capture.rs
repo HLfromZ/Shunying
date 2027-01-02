@@ -97,6 +97,7 @@ fn session(
         picker: crate::picker::Picker::new(target, windows.unwrap_or_default()),
         reader: Default::default(),
         readout: None,
+        scanner: None,
         record,
         workspace,
         began,
@@ -358,6 +359,29 @@ pub(super) fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &mut Settings) -> 
         let reported = reported.or_else(|| desktop::cursor(s.screen));
         reported
     };
+    if let Some(panel) = &mut s.scanner
+        && let Some(a) = ed.area
+    {
+        let region = Rect::new(
+            a.x as f32 * ed.zoom + ed.offset.0,
+            a.y as f32 * ed.zoom + ed.offset.1,
+            a.w as f32 * ed.zoom,
+            a.h as f32 * ed.zoom,
+        );
+        match panel.ui(ui, region, p) {
+            crate::scanner::Action::Opened => return Some(Intent::Cancel),
+            crate::scanner::Action::Back => {
+                s.scanner = None;
+                ed.touch();
+                ui.clear_focus();
+                ui.request_repaint();
+            }
+            crate::scanner::Action::Stay => {}
+        }
+        ui.custom_area(s.tag, Sizing::FILL, Sizing::FILL)
+            .revision(ed.revision);
+        return None;
+    }
     if s.palette.choosing() {
         let pixel = p.filter(|q| {
             !s.palette.sampling() || s.workspace.as_ref().is_none_or(|ws| ws.contains(*q))
@@ -437,6 +461,9 @@ pub(super) fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &mut Settings) -> 
                 }
                 if keys.contains('t') || keys.contains('p') {
                     return Some(Intent::Pin);
+                }
+                if keys.contains('q') && !tool_keys.to_ascii_lowercase().contains('q') {
+                    return Some(Intent::Scan);
                 }
                 if keys.contains('o') {
                     return Some(Intent::Ocr);

@@ -32,6 +32,7 @@ mod colors;
 mod mixer;
 mod record;
 use actions::*;
+const SCAN: u8 = colors::LAST + 1;
 #[cfg(any(not(target_os = "linux"), test))]
 pub fn over_slider(x: f32, y: f32) -> bool {
     hit(slot(SLIDER, Rect::new(0., 0., 0., 0.)), (x, y))
@@ -52,6 +53,7 @@ fn slot(id: u8, r: Rect) -> Rect {
         14..=18 => (12. + (id - 14) as f32 * 25., 57., 20., 20.),
         SLIDER => (147., 53., 74., 28.),
         FILL => (272., 51., 62., 32.),
+        SCAN => (264., 51., 70., 32.),
         ACTION_END => (566., 51., 80., 32.),
         ACTION_START..=24 => (344. + 54. * (id - ACTION_START) as f32, 51., 54., 32.),
         FULL => (8., 8., 96., 34.),
@@ -96,6 +98,15 @@ fn label(i: u8, keys: &str) -> String {
         SLIDER => "拖动调节".into(),
         BRIGHTNESS..=BRIGHT_END => crate::locale::t("标注亮度").into(),
         FILL => "切换填充".into(),
+        SCAN => format!(
+            "{}{}",
+            crate::locale::t("扫码"),
+            if keys.to_ascii_lowercase().contains('q') {
+                ""
+            } else {
+                " Q"
+            }
+        ),
         _ => String::new(),
     }
 }
@@ -324,6 +335,9 @@ impl Palette {
         }
         let old = self.hot;
         self.hot = p.and_then(|pt| {
+            if !rec && !ed.live && ed.tool == Tool::Crop && hit(slot(SCAN, r), pt) {
+                return Some(SCAN);
+            }
             if !rec && Self::color_tool(ed) {
                 if let Some(id) = self.color_control(ed, pt, r) {
                     return Some(id);
@@ -429,6 +443,7 @@ impl Palette {
                         None
                     }
                     CANCEL | CANCEL_RECORD => Some(Intent::Cancel),
+                    SCAN => Some(Intent::Scan),
                     WHITE..=BRIGHT_END => {
                         ed.style.brightness = u16::from(i - WHITE + 1) * 100;
                         ed.restyle(false);
@@ -698,6 +713,19 @@ impl Palette {
             c.tile(Rect::new(r.x + 12., r.y + 86., r.w - 24., 1.), EDGE)
         }
         if ed.tool == Tool::Crop {
+            if !ed.live {
+                let b = cell(SCAN);
+                c.button(b, if hovered(SCAN) { HOVER } else { FIELD });
+                let (x, y) = (b.x + 16., b.y + 16.);
+                c.icon(Glyph::FrameBox, x, y, ACTIVE);
+                c.tile(Rect::new(x - 5., y - 0.75, 10., 1.5), ACTIVE);
+                c.center(
+                    Rect::new(b.x + 30., b.y, b.w - 34., b.h),
+                    "扫码",
+                    13.,
+                    LETTER,
+                );
+            }
             c.text(
                 r.x + 15.,
                 r.y + 67.,

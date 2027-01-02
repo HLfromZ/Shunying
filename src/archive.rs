@@ -14,6 +14,7 @@ pub enum Operation {
     Save,
     Pin,
     Edit,
+    Scan,
     Text,
     Close,
 }
@@ -460,6 +461,7 @@ impl Library {
                                     ("贴图", Icon::Pin, Operation::Pin),
                                     ("另存", Icon::Save, Operation::Save),
                                     ("识别", Icon::WholeWord, Operation::Text),
+                                    ("扫码", Icon::Search, Operation::Scan),
                                 ] {
                                     let b = ui.button(t(label)).icon(icon).small();
                                     if (if crate::locale::t(label).chars().count() > 3 {

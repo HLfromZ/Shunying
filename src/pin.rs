@@ -305,8 +305,13 @@ impl Pin {
                     ("保存", Icon::Save, Operation::Save),
                     ("编辑", Icon::Edit, Operation::Edit),
                     ("识别", Icon::WholeWord, Operation::Text),
+                    ("扫码", Icon::Search, Operation::Scan),
                 ] {
-                    let b = ui.button(crate::locale::t(label)).icon(icon).w_fill();
+                    let b = ui
+                        .button(crate::locale::t(label))
+                        .icon(icon)
+                        .small()
+                        .w_fill();
                     let b = match op {
                         Operation::Copy => b.primary().tooltip(crate::shell::command('C')),
                         Operation::Save => b.tooltip(crate::shell::command('S')),

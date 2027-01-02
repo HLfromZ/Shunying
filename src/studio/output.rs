@@ -82,13 +82,19 @@ pub(super) fn output(
             let image = crate::clipboard::Image::prepare(home, p, &img)?;
             copy(image, history().map(|entry| (entry, img)))
         }
-        Operation::Edit => Ok(Reply::Editor(Box::new(ready(
-            screen,
-            Arc::unwrap_or_clone(img),
-            false,
-            None,
-            Instant::now(),
-        )))),
+        Operation::Edit | Operation::Scan => {
+            let mut session = ready(
+                screen,
+                Arc::unwrap_or_clone(img),
+                false,
+                None,
+                Instant::now(),
+            );
+            if op == Operation::Scan {
+                session.scan();
+            }
+            Ok(Reply::Editor(Box::new(session)))
+        }
         Operation::Text => crate::recognition::read(&img, &p.ocr)
             .map(|t| Reply::Text(crate::recognition::plain(&t))),
         Operation::Close => unreachable!("handled by the library"),
