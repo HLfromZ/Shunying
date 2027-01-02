@@ -1,6 +1,8 @@
 //! CPUI supplies coverage for each mark. Apply its gain in linear light before
 //! compositing, so overlapping marks can have different brightness levels.
-use super::{Area, Editor, Layer, Mark, P, Scene, Tool, project, rect};
+#[cfg(not(target_os = "linux"))]
+use super::rect;
+use super::{Area, Editor, Layer, Mark, P, Scene, Tool, project};
 use crate::scene::{GAP, linear};
 use cpui_render::{Color, Rect, Renderer};
 use rayon::prelude::*;
@@ -230,12 +232,14 @@ impl Layer {
 #[derive(Default)]
 pub(super) struct Preview {
     shown: bool,
+    #[cfg(not(target_os = "linux"))]
     key: Option<(u64, Rect, Rect, f32)>,
     #[cfg(windows)]
     white: Option<f32>,
 }
 
 impl Editor {
+    #[cfg(not(target_os = "linux"))]
     pub fn has_adjusted_ink(&self) -> bool {
         self.layer.has_adjusted_ink()
             || (self.pending_text.is_some() && self.style.brightness != 100)
@@ -246,6 +250,7 @@ impl Editor {
     pub fn reset_ink(&mut self) {
         self.ink_preview = Preview::default()
     }
+    #[cfg(not(target_os = "linux"))]
     pub fn sync_ink(&mut self, title: &str, size: P, scale: f32) {
         let pending = self
             .pending_text

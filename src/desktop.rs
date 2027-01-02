@@ -1,5 +1,7 @@
 use crate::scene::{Area, Scene};
-use std::ffi::{CStr, CString, c_char, c_void};
+#[cfg(not(target_os = "linux"))]
+use std::ffi::CStr;
+use std::ffi::{CString, c_char, c_void};
 #[derive(Default, Clone, Copy, Debug)]
 #[repr(C)]
 pub struct Screen {
@@ -13,6 +15,7 @@ pub struct Screen {
 }
 unsafe extern "C" {
     fn sy_screens(screen: *mut Screen, count: i32) -> i32;
+    #[cfg(not(target_os = "linux"))]
     fn sy_ocr(p: *const u8, w: u32, h: u32, result: *mut c_char, limit: usize) -> bool;
     fn sy_paste(context: *mut c_void, allocate: Allocate, file: *mut bool) -> usize;
     fn sy_copy(path: *const c_char, data: *const u8, n: usize) -> bool;
@@ -109,8 +112,8 @@ pub fn cursor(screen: Screen) -> Option<(f32, f32)> {
     screen.local_point(pt.x, pt.y)
 }
 impl Screen {
-    #[cfg(any(windows, test))]
-    fn local_point(self, x: i32, y: i32) -> Option<(f32, f32)> {
+    #[cfg(any(windows, target_os = "linux", test))]
+    pub(crate) fn local_point(self, x: i32, y: i32) -> Option<(f32, f32)> {
         let x = x - self.left;
         let y = y - self.top;
         if x < 0 || y < 0 || x as u32 >= self.w || y as u32 >= self.h {
@@ -119,7 +122,11 @@ impl Screen {
         Some((x as f32 / self.scale, y as f32 / self.scale))
     }
     pub fn origin(self) -> (f32, f32) {
-        let d = if cfg!(windows) { self.scale } else { 1. };
+        let d = if !cfg!(target_os = "macos") {
+            self.scale
+        } else {
+            1.
+        };
         (self.left as f32 / d, self.top as f32 / d)
     }
     pub fn freeze(self, cursor: bool) -> Result<Scene, String> {
@@ -128,6 +135,10 @@ impl Screen {
     pub fn freeze_area(self, cursor: bool, area: Area) -> Result<Scene, String> {
         if !area.valid(self.w, self.h) {
             return Err("选区不在屏幕范围内".into());
+        }
+        #[cfg(target_os = "linux")]
+        {
+            crate::linux::grab(self, cursor, area)
         }
         #[cfg(windows)]
         {
@@ -153,6 +164,13 @@ impl Screen {
     pub fn place(self, name: &str, focus: bool) {
         let name = CString::new(name).unwrap();
         unsafe {
+            #[cfg(target_os = "linux")]
+            {
+                unsafe extern "C" {
+                    fn sy_place(name: *const c_char, screen: Screen, focus: bool);
+                }
+                sy_place(name.as_ptr(), self, focus);
+            }
             #[cfg(target_os = "macos")]
             sy_place(name.as_ptr(), self, focus);
             #[cfg(windows)]
@@ -180,10 +198,10 @@ pub enum Surface {
 impl Surface {
     pub fn prepare(frame: &Scene) -> Self {
         let peak = frame.headroom();
-        if peak > 1.015 {
+        if peak > 1.015 && !cfg!(target_os = "linux") {
             Self::Pq(frame.pq_frame(), peak)
         } else {
-            Self::Rgb(frame.rgba_with_range(false))
+            Self::Rgb(frame.rgba_with_range(peak > 1.015))
         }
     }
     /// A checkerboard belongs to the preview only. The edit buffer keeps GAP.
@@ -215,7 +233,22 @@ impl Surface {
             }
         }
     }
-    pub fn show(self, name: &str, w: u32, h: u32) -> bool {
+    pub fn present(self, name: &str, image: &Scene) -> Option<Vec<u8>> {
+        #[cfg(target_os = "linux")]
+        {
+            let _ = name;
+            match self {
+                Self::Rgb(data) => Some(data),
+                Self::Pq(_, peak) => Some(image.rgba_with_range(peak > 1.015)),
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            (!self.show(name, image.w, image.h)).then(|| image.rgba())
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    fn show(self, name: &str, w: u32, h: u32) -> bool {
         let name = CString::new(name).unwrap();
         #[cfg(target_os = "macos")]
         unsafe {
@@ -338,6 +371,9 @@ impl Pasted {
 pub fn paste_image() -> Result<Pasted, String> {
     Pasted::read(|ctx, file| unsafe { sy_paste(ctx, allocate_image, file) })
 }
+#[cfg(target_os = "linux")]
+pub use crate::linux::{cursor, ocr};
+#[cfg(not(target_os = "linux"))]
 pub fn ocr(scene: &Scene) -> Result<String, String> {
     let mut out = vec![0u8; 1024 * 1024];
     let rgba = scene.rgba();
@@ -365,6 +401,7 @@ pub fn ocr(scene: &Scene) -> Result<String, String> {
 
 #[test]
 #[cfg_attr(windows, ignore = "requires an empty noninteractive test session")]
+#[cfg_attr(target_os = "linux", ignore = "requires an isolated graphical session")]
 fn hdr_clipboard_roundtrip_isolated() {
     unsafe extern "C" {
         fn sy_test_board(
@@ -478,6 +515,7 @@ pub fn ink_white(title: &str) -> f32 {
 
 // The platform compositor copies the pixels synchronously. Alpha stays in
 // [0, 1] even when Windows' display-specific SDR-white multiplier exceeds one.
+#[cfg(not(target_os = "linux"))]
 pub fn present_ink(
     title: &str,
     plane: Option<crate::editor::hdr::Plane>,

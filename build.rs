@@ -123,8 +123,45 @@ fn main() {
         ] {
             println!("cargo::rustc-link-lib={lib}");
         }
+    } else if system == "linux" {
+        let flags = std::process::Command::new("pkg-config")
+            .args([
+                "--cflags",
+                "--libs",
+                "gtk+-3.0",
+                "gio-unix-2.0",
+                "libportal >= 0.11",
+                "libpipewire-0.3",
+                "libpulse",
+                "x11",
+            ])
+            .output()
+            .expect("pkg-config is required for Linux");
+        assert!(
+            flags.status.success(),
+            "{}",
+            String::from_utf8_lossy(&flags.stderr)
+        );
+        for flag in String::from_utf8(flags.stdout).unwrap().split_whitespace() {
+            if let Some(lib) = flag.strip_prefix("-l") {
+                println!("cargo::rustc-link-lib={lib}");
+            } else if let Some(dir) = flag.strip_prefix("-L") {
+                println!("cargo::rustc-link-search=native={dir}");
+            } else {
+                native.flag(flag);
+            }
+        }
+        native
+            .std("gnu11")
+            .flag_if_supported("-Wno-deprecated-declarations")
+            .files([
+                "src/linux/desktop.c",
+                "src/linux/stream.c",
+                "src/linux/shortcuts.c",
+            ]);
+        println!("cargo::rerun-if-changed=src/linux");
     } else {
-        panic!("Shunying supports macOS and Windows.")
+        panic!("Unsupported desktop platform")
     }
     println!("cargo::rerun-if-changed=src/native");
     println!("cargo::rerun-if-changed=src/media");

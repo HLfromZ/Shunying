@@ -6,6 +6,13 @@
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
+  "accesskit_atspi_common-0.21.2": {
+    "license": "Apache-2.0",
+    "manifest": "MIT OR Apache-2.0",
+    "source": "https://docs.rs/crate/accesskit_atspi_common/0.21.2/source/Cargo.toml",
+    "file": "reference-Apache-2.0.txt",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
   "accesskit_consumer-0.39.3": {
     "license": "Apache-2.0",
     "manifest": "MIT OR Apache-2.0",
@@ -17,6 +24,13 @@
     "license": "Apache-2.0",
     "manifest": "MIT OR Apache-2.0",
     "source": "https://docs.rs/crate/accesskit_macos/0.27.3/source/Cargo.toml",
+    "file": "reference-Apache-2.0.txt",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "accesskit_unix-0.24.2": {
+    "license": "Apache-2.0",
+    "manifest": "MIT OR Apache-2.0",
+    "source": "https://docs.rs/crate/accesskit_unix/0.24.2/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
@@ -272,5 +286,19 @@
     "source": "https://docs.rs/crate/ultrahdr-rs/0.3.5/source/Cargo.toml",
     "file": "reference-Apache-2.0.txt",
     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "xim-ctext-0.3.0": {
+    "license": "MIT",
+    "manifest": "MIT",
+    "source": "https://github.com/Riey/xim-rs/blob/65f77e44524ba487285a63aac4080faf2c05b4ed/LICENSE",
+    "file": "efa1224931b98468.txt",
+    "sha256": "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
+  },
+  "xim-parser-0.2.2": {
+    "license": "MIT",
+    "manifest": "MIT",
+    "source": "https://github.com/Riey/xim-rs/blob/7300de35a111de2df1a694bf70454532a8419685/LICENSE",
+    "file": "efa1224931b98468.txt",
+    "sha256": "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
   }
 }

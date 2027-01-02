@@ -10,10 +10,11 @@ use crate::{
     studio::Intent,
 };
 use cpui::{AppControl, CursorIcon, Frame, Options, Rect, Sizing, Ui, Window};
+#[cfg(not(target_os = "linux"))]
+use std::rc::Rc;
+#[cfg(any(not(target_os = "linux"), test))]
+use std::{cell::RefCell, ffi::c_void};
 use std::{
-    cell::RefCell,
-    ffi::c_void,
-    rc::Rc,
     sync::{Arc, mpsc},
     time::{Duration, Instant},
 };
@@ -35,6 +36,7 @@ pub fn close(app: &mut AppControl<'_>) {
         }
     }
 }
+#[cfg(any(not(target_os = "linux"), test))]
 struct Routing {
     size: (u32, u32),
     layer: Option<Layer>,
@@ -46,6 +48,7 @@ struct Routing {
     brightness: Option<Rect>,
     brightness_steps: f32,
 }
+#[cfg(not(target_os = "linux"))]
 unsafe extern "C" {
     fn shunying_input_create(
         ctx: *const c_void,
@@ -57,6 +60,7 @@ unsafe extern "C" {
 }
 // All native callbacks and disconnection run on the window thread. Keep
 // their state distinct from the current CPUI frame and its editor borrow.
+#[cfg(any(not(target_os = "linux"), test))]
 extern "C" fn wheel(ctx: *const c_void, x: f32, y: f32, d: f32) -> bool {
     let Ok(mut route) = unsafe { &*ctx.cast::<RefCell<Routing>>() }.try_borrow_mut() else {
         return false;
@@ -77,6 +81,7 @@ extern "C" fn wheel(ctx: *const c_void, x: f32, y: f32, d: f32) -> bool {
     route.wake.wake();
     true
 }
+#[cfg(any(not(target_os = "linux"), test))]
 extern "C" fn right(ctx: *const c_void, x: f32, y: f32, down: bool) -> bool {
     let Ok(mut route) = unsafe { &*ctx.cast::<RefCell<Routing>>() }.try_borrow_mut() else {
         return false;
@@ -95,10 +100,12 @@ extern "C" fn right(ctx: *const c_void, x: f32, y: f32, down: bool) -> bool {
         false
     }
 }
+#[cfg(not(target_os = "linux"))]
 struct Native {
     handle: *mut c_void,
     state: Rc<RefCell<Routing>>,
 }
+#[cfg(not(target_os = "linux"))]
 impl Drop for Native {
     fn drop(&mut self) {
         if !self.handle.is_null() {
@@ -106,6 +113,7 @@ impl Drop for Native {
         }
     }
 }
+#[cfg(not(target_os = "linux"))]
 impl Native {
     fn new(wake: cpui::Waker, area: Area) -> Self {
         let state = Rc::new(RefCell::new(Routing {
@@ -186,7 +194,10 @@ pub struct Ink {
     pushed: u64,
     placed: Option<bool>,
     bar_height: f32,
+    #[cfg(not(target_os = "linux"))]
     inbound: Option<Native>,
+    #[cfg(target_os = "linux")]
+    mask_source: Option<crate::linux::MaskInput>,
     preview: Option<mpsc::Receiver<Layer>>,
     last: Instant,
     pub suspended: bool,
@@ -195,7 +206,10 @@ pub struct Ink {
 }
 impl Drop for Ink {
     fn drop(&mut self) {
-        self.inbound = None;
+        #[cfg(not(target_os = "linux"))]
+        {
+            self.inbound = None;
+        }
         #[cfg(target_os = "macos")]
         if !self.anchor.is_null() {
             unsafe { shunying_release_anchor(self.anchor) }
@@ -224,7 +238,10 @@ impl Ink {
             pushed: 0,
             placed: None,
             bar_height: 0.,
+            #[cfg(not(target_os = "linux"))]
             inbound: None,
+            #[cfg(target_os = "linux")]
+            mask_source: None,
             preview: None,
             last: Instant::now(),
             suspended: false,
@@ -242,10 +259,17 @@ impl Ink {
         self.bar_height = 0.
     }
     pub fn pause(&mut self) {
-        self.inbound = None;
+        #[cfg(not(target_os = "linux"))]
+        {
+            self.inbound = None;
+        }
         self.suspended = true;
         self.toolbar = false;
         self.placed = None;
+        #[cfg(target_os = "linux")]
+        {
+            self.mask_source = None;
+        }
         self.bar_height = 0.;
         self.ed.choose(Tool::Crop);
         platform::hide(BAR);
@@ -329,18 +353,26 @@ impl Ink {
             }
         }
         if !need && !self.toolbar {
-            self.inbound = None;
+            #[cfg(not(target_os = "linux"))]
+            {
+                self.inbound = None;
+            }
         }
         self.share();
     }
     fn share(&mut self) {
-        if self.pushed != self.ed.layer.revision {
+        // A portal monitor stream already includes the visible ink sheet.
+        if !cfg!(target_os = "linux") && self.pushed != self.ed.layer.revision {
             self.feed.post(&self.ed.layer);
             self.pushed = self.ed.layer.revision;
         }
     }
     fn masks(&mut self, ui: &mut Ui<'_>) {
         if !self.ed.layer.needs_mask() {
+            #[cfg(target_os = "linux")]
+            {
+                self.mask_source = None;
+            }
             self.preview = None;
             return;
         }
@@ -361,8 +393,14 @@ impl Ink {
             let s = self.screen;
             let a = self.area;
             let mut layer = self.ed.layer.clone();
+            #[cfg(target_os = "linux")]
+            let input = self.mask_source.get_or_insert_default().clone();
             std::thread::spawn(move || {
-                if let Ok(frame) = s.freeze_area(false, a) {
+                #[cfg(target_os = "linux")]
+                let frame = crate::linux::mask_snapshot(&input, s, a);
+                #[cfg(not(target_os = "linux"))]
+                let frame = s.freeze_area(false, a);
+                if let Ok(frame) = frame {
                     layer.refresh_regions(a.w, a.h, |rect| frame.crop(rect).ok(), &mut Vec::new());
                     let _ = tx.send(layer);
                 }
@@ -379,9 +417,11 @@ impl Ink {
         }
         let last = self.ed.layer.revision;
         let before = (self.ed.tool, self.toolbar, self.ed.revision);
+        #[cfg(not(target_os = "linux"))]
         let native = self
             .inbound
             .get_or_insert_with(|| Native::new(ui.waker(), self.area));
+        #[cfg(not(target_os = "linux"))]
         native.events(&mut self.ed);
         if toolbar {
             if !self.toolbar {
@@ -440,7 +480,7 @@ impl Ink {
                 ui.set_cursor(CursorIcon::Crosshair);
                 if !self.ed.commands(ui, keys) {
                     let p = platform::local(SHEET, ui.pointer());
-                    #[cfg(windows)]
+                    #[cfg(any(windows, target_os = "linux"))]
                     let p = p.or_else(|| {
                         crate::desktop::cursor(self.screen)
                             .map(|p| (p.0 - self.bounds().x, p.1 - self.bounds().y))
@@ -459,6 +499,7 @@ impl Ink {
                 }
             }
             self.masks(ui);
+            #[cfg(not(target_os = "linux"))]
             if self.ed.native_ink() || self.ed.has_adjusted_ink() {
                 self.ed.sync_ink(SHEET, ui.window_size(), ui.scale_factor());
             }
@@ -476,6 +517,7 @@ impl Ink {
             }
             .response();
         }
+        #[cfg(not(target_os = "linux"))]
         if let Some(n) = &self.inbound {
             n.configure(&self.ed, self.toolbar)
         }

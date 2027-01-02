@@ -107,6 +107,12 @@ fn offset(old: &Scene, new: &Scene) -> Option<(i32, i32)> {
     let mut minimum = f64::INFINITY;
     let mut motion = (bx, by);
     let mut samples = Vec::with_capacity(6500);
+    let difference = |p: Pixel, q: Pixel| {
+        ((p[0] - q[0]).abs() + (p[1] - q[1]).abs() + (p[2] - q[2]).abs()).min(0.5) as f64
+    };
+    // A toolbar shadow, blinking caret or changed cell must not make a
+    // repeated pattern win by default. Score no movement on the same pixels.
+    let mut stationary = 0.;
     let mut random = 37765u32;
     for _ in 0..8192 {
         random = random.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -114,10 +120,9 @@ fn offset(old: &Scene, new: &Scene) -> Option<(i32, i32)> {
         random = random.wrapping_mul(1664525).wrapping_add(1013904223);
         let y = ((random as u64 * h as u64) >> 32) as i32;
         if x + bx >= 5 && y + by >= 5 && x + bx < w as i32 - 5 && y + by < h as i32 - 5 {
-            samples.push((
-                (y + by) as usize * w + (x + bx) as usize,
-                new.pixels[y as usize * w + x as usize],
-            ));
+            let index = y as usize * w + x as usize;
+            stationary += difference(new.pixels[index], old.pixels[index]);
+            samples.push(((y + by) as usize * w + (x + bx) as usize, new.pixels[index]));
         }
     }
     if samples.len() < 48 {
@@ -129,8 +134,7 @@ fn offset(old: &Scene, new: &Scene) -> Option<(i32, i32)> {
             let mut error = 0.;
             for &(index, p) in &samples {
                 let q = old.pixels[index.wrapping_add_signed(delta)];
-                error += ((p[0] - q[0]).abs() + (p[1] - q[1]).abs() + (p[2] - q[2]).abs()).min(0.5)
-                    as f64;
+                error += difference(p, q);
                 if error > minimum {
                     break;
                 }
@@ -141,7 +145,7 @@ fn offset(old: &Scene, new: &Scene) -> Option<(i32, i32)> {
             }
         }
     }
-    (motion != (0, 0)).then_some(motion)
+    (motion != (0, 0) && minimum < stationary).then_some(motion)
 }
 pub struct Panorama {
     last: Scene,
@@ -261,6 +265,37 @@ mod tests {
         }
         assert_eq!(pan.canvas.h, 1017);
         assert!(scene.pixels == pan.canvas.pixels);
+    }
+    #[test]
+    fn changes_in_a_static_grid_are_not_a_scroll() {
+        let w = 900;
+        let h = 450;
+        let image = Scene {
+            w,
+            h,
+            pixels: (0..w * h)
+                .map(|i| {
+                    let x = i % w;
+                    let y = i / w;
+                    let column = x / 43;
+                    let row = y / 46;
+                    let base = 0.12 + ((column / 4 + row * 5) % 7) as f32 * 0.05;
+                    let mark =
+                        y % 46 < 6 && x % 43 < 24 && (x % 43 + y % 46 + row + column / 2) % 5 < 2;
+                    [if mark { 0.99 } else { base }; 3]
+                })
+                .collect(),
+        };
+        let mut updated = image.clone();
+        for (i, p) in updated.pixels.iter_mut().enumerate() {
+            let x = i as u32 % w;
+            if x >= w - 7 || (38..45).contains(&x) {
+                *p = p.map(|v| v * 0.86);
+            }
+        }
+        let mut pan = Panorama::start(image);
+        assert!(!pan.add(updated).unwrap());
+        assert_eq!((pan.canvas.w, pan.canvas.h), (w, h));
     }
     #[test]
     fn grid_cells_do_not_bias_adjacent_rows() {

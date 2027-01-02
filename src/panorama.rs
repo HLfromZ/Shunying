@@ -354,6 +354,7 @@ impl Port {
     pub fn cancel(&self) {
         self.0.lock().unwrap().finish = Some(Intent::Cancel)
     }
+    #[cfg_attr(target_os = "linux", allow(clippy::too_many_arguments))]
     pub fn collect(
         self,
         screen: Screen,
@@ -362,6 +363,7 @@ impl Port {
         stop: &AtomicBool,
         wake: Waker,
         hdr: bool,
+        #[cfg(target_os = "linux")] mut portal: Option<crate::linux::Source>,
     ) -> Result<(Scene, Intent), String> {
         let mut pan = Panorama::start(base);
         self.show(&pan, "手动滚动", &wake);
@@ -381,6 +383,8 @@ impl Port {
                 })
                 .map(|w| w.handle)
         };
+        #[cfg(target_os = "linux")]
+        let source = crate::linux::Source::resume(&mut portal, screen, false)?;
         let mut origin = None;
         let mut stalled = 0;
         let mut step_time = Instant::now();
@@ -411,6 +415,12 @@ impl Port {
             if stop.load(Ordering::Relaxed) {
                 break;
             }
+            #[cfg(target_os = "linux")]
+            let mut part = match source.snapshot(area, 140)? {
+                Some(img) => img,
+                None => continue,
+            };
+            #[cfg(not(target_os = "linux"))]
             let mut part = screen.freeze_area(false, area)?;
             if !hdr {
                 part.sdr()

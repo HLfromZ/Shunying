@@ -1,5 +1,6 @@
 //! Coordinate one frozen multi-display capture from initial input to export.
 use super::*;
+#[cfg(not(target_os = "linux"))]
 pub(super) fn freeze(
     screens: Vec<Screen>,
     cursor: bool,
@@ -82,6 +83,8 @@ fn session(
         ));
     }
     Session {
+        #[cfg(target_os = "linux")]
+        portal: None,
         tag: 1,
         companions: Vec::new(),
         palette: Default::default(),
@@ -104,7 +107,7 @@ impl Studio {
     pub(super) fn start_capture(&mut self, app: &mut AppControl<'_>, record: bool) {
         let began = Instant::now();
         let mut screens = desktop::monitors();
-        if !self.profile.all_displays {
+        if !self.profile.all_displays && !cfg!(target_os = "linux") {
             screens.truncate(1)
         }
         if screens.is_empty() {
@@ -139,10 +142,11 @@ impl Studio {
                 && desktop::early(s.id))
             .then_some(s)
         };
-        #[cfg(windows)]
+        #[cfg(not(target_os = "macos"))]
         let early: Option<Screen> = None;
         let preloaded = early.map(|_| crate::platform::windows(false));
         let mode = if let Some(s) = early {
+            #[cfg(not(target_os = "linux"))]
             if let Some(c) = &mut self.controls {
                 c.capture_escape(true)
             }
@@ -159,10 +163,31 @@ impl Studio {
         } else {
             Work::Freeze
         };
+        #[cfg(target_os = "linux")]
+        let record_cursor = self.profile.recording.cursor;
         self.run(app, mode, move |_| {
             if hide_for_recording {
                 thread::sleep(Duration::from_millis(70))
             }
+            #[cfg(target_os = "linux")]
+            {
+                let _ = preloaded;
+                let (screen, mut image, source) =
+                    crate::linux::freeze(&screens, if record { record_cursor } else { cursor })?;
+                if !hdr && !record {
+                    image.sdr()
+                }
+                let mut s = ready(
+                    screen,
+                    image,
+                    record,
+                    Some(&crate::platform::windows(!record)),
+                    began,
+                );
+                s.portal = Some(source);
+                Ok(Reply::Editor(Box::new(s)))
+            }
+            #[cfg(not(target_os = "linux"))]
             freeze(screens, cursor, hdr, record, began, preloaded)
         });
     }
@@ -218,6 +243,7 @@ impl Studio {
         }
         let home = self.dir.clone();
         let pan = if intent == Intent::Scroll {
+            #[cfg(not(target_os = "linux"))]
             if let Some(c) = &mut self.controls {
                 c.capture_escape(true)
             }
@@ -243,14 +269,32 @@ impl Studio {
                     .names
                     .recording
                     .destination(&dir, mode.format.extension())?;
-                crate::media::run(screen, area, mode, dest, &stop, None, feed).map(Reply::Done)
+                crate::media::run(
+                    screen,
+                    area,
+                    mode,
+                    dest,
+                    &stop,
+                    None,
+                    feed,
+                    #[cfg(target_os = "linux")]
+                    session.portal,
+                )
+                .map(Reply::Done)
             }
             Intent::Scroll => {
                 let base = session.editor.base.crop(area)?;
                 drop(session.editor);
-                let (img, task) = pan
-                    .unwrap()
-                    .collect(screen, area, base, &stop, wake, opts.hdr)?;
+                let (img, task) = pan.unwrap().collect(
+                    screen,
+                    area,
+                    base,
+                    &stop,
+                    wake,
+                    opts.hdr,
+                    #[cfg(target_os = "linux")]
+                    session.portal,
+                )?;
                 let op = match task {
                     Intent::Save => Operation::Save,
                     Intent::Copy => Operation::Copy,
@@ -307,10 +351,10 @@ pub(super) fn canvas(ui: &mut Ui<'_>, s: &mut Session, prefs: &mut Settings) -> 
         if ui.input().pressed {
             reported.or_else(|| desktop::cursor(s.screen))
         } else {
-            desktop::cursor(s.screen)
+            desktop::cursor(s.screen).or(reported)
         }
     } else {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         let reported = reported.or_else(|| desktop::cursor(s.screen));
         reported
     };

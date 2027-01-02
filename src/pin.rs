@@ -159,16 +159,14 @@ impl Pin {
             let a = self.area;
             let title = std::ffi::CString::new(self.title.as_str()).unwrap();
             unsafe { sy_pin_frame(title.as_ptr(), self.screen, a.x, a.y, a.w, a.h) }
-            let ok = s.show(&self.title, self.data.w, self.data.h);
+            self.fallback = s.present(&self.title, &self.data);
+            let ok = self.fallback.is_none();
             trace(format!(
                 "pin compositor={ok} screen={} rect={a:?}",
                 self.screen.id
             ));
             if let Some(entry) = self.history.take() {
                 writer.pin(entry, Arc::clone(&self.data))
-            }
-            if !ok {
-                self.fallback = Some(self.data.rgba())
             }
         }
         if ui.take_key(Key::Escape) || self.close {
@@ -250,6 +248,7 @@ impl Pin {
         self.x = self.x.clamp(0., 1. - fw);
         self.y = self.y.clamp(0., 1. - fh);
         let viewport = [self.x, self.y, fw, fh, w, h];
+        #[cfg(not(target_os = "linux"))]
         if self.shown.is_none_or(|v| v.0 != viewport) {
             platform::viewport(&self.title, self.x, self.y, fw, fh);
         }
@@ -406,7 +405,12 @@ impl Pin {
     }
     pub fn paint(&self, f: &mut Frame<'_>, r: Rect) {
         if let Some(data) = &self.fallback {
-            f.pixels_scaled(r, self.data.w, self.data.h, data, r)
+            let image = if let Some(([x, y, fw, fh, ..], _, _)) = self.shown {
+                Rect::new(r.x - x * r.w / fw, r.y - y * r.h / fh, r.w / fw, r.h / fh)
+            } else {
+                r
+            };
+            f.pixels_scaled(image, self.data.w, self.data.h, data, r)
         }
     }
 }

@@ -124,7 +124,11 @@ impl Studio {
             } else if self.listen.is_some() {
                 "按下新组合键，Esc 取消。"
             } else {
-                "点按键位即可重设。屏幕标注和录制标注可以共用组合键。"
+                if cfg!(target_os = "linux") {
+                    "保存并应用后，请在桌面授权窗口确认。实际按键以系统设置为准"
+                } else {
+                    "点按键位即可重设。屏幕标注和录制标注可以共用组合键。"
+                }
             })
             .text_size(12)
             .muted();
@@ -155,16 +159,22 @@ impl Studio {
                     match result {
                         Ok(()) => {
                             self.profile.hotkeys = keys.clone();
+                            #[cfg(not(target_os = "linux"))]
                             if let Some(c) = &self.controls {
                                 c.refresh(keys, false, false, self.pins.len())
                             }
-                            self.status = "快捷键已更新".into();
+                            self.status = if cfg!(target_os = "linux") {
+                                "已保存，实际按键以桌面授权为准"
+                            } else {
+                                "快捷键已更新"
+                            }
+                            .into();
                             close = true
                         }
                         Err(e) => self.status = e,
                     }
                 }
-                if cfg!(windows) && cancel(ui) {
+                if !cfg!(target_os = "macos") && cancel(ui) {
                     close = true
                 }
             });

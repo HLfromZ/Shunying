@@ -38,3 +38,8 @@ The recognizer uses revision 2612ab37152ae0a677521bae4e1e3d4fb4cf7c30.
 Shunying's source tree references dispatch 0.2.0 through Cargo and does
 not bundle its code. See THIRD_PARTY.md for the supplemental MIT notice
 and guidance on redistributing its code or binaries incorporating it.
+
+Linux builds use the host's GTK, GLib, X11, libportal, PipeWire and
+libpulse libraries and desktop services. Tesseract and its language
+data are optional external components. These system dependencies are
+not included in the Shunying source or application archive.

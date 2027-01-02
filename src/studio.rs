@@ -99,6 +99,8 @@ pub(crate) enum Intent {
     Cancel,
 }
 struct Session {
+    #[cfg(target_os = "linux")]
+    portal: Option<crate::linux::Source>,
     tag: u32,
     companions: Vec<Session>,
     palette: crate::palette::Palette,
@@ -256,6 +258,11 @@ impl Session {
             self.id(),
             Options::new(self.title())
                 .size(r.w, r.h)
+                .fullscreen(
+                    cfg!(target_os = "linux")
+                        && self.workspace.is_none()
+                        && std::env::var_os("WAYLAND_DISPLAY").is_some(),
+                )
                 .position(x + r.x, y + r.y)
                 .always_on_top(true)
                 .resizable(false)
@@ -286,10 +293,8 @@ impl Session {
             } else {
                 self.screen.place(&title, first)
             }
-            let ok = buffer.show(&title, self.editor.base.w, self.editor.base.h);
-            if !ok {
-                self.fallback = Some(self.editor.base.rgba())
-            }
+            self.fallback = buffer.present(&title, &self.editor.base);
+            let ok = self.fallback.is_none();
             trace(format!(
                 "canvas {} {}x{} {:.2}ms native={ok}",
                 self.screen.id,
@@ -364,6 +369,7 @@ impl Studio {
         worker(self.sender.clone(), app.waker(), move || op(stop))
     }
     fn refresh_menu(&self) {
+        #[cfg(not(target_os = "linux"))]
         if let Some(c) = &self.controls {
             c.refresh(
                 &self.profile.hotkeys,
@@ -563,12 +569,14 @@ impl Studio {
             live::close(app)
         }
         if self.panorama.take().is_some() {
+            #[cfg(not(target_os = "linux"))]
             if let Some(c) = &mut self.controls {
                 c.capture_escape(false)
             }
             platform_hide_scroll(app)
         }
         let finished = self.worker.take().map(|job| job.mode);
+        #[cfg(not(target_os = "linux"))]
         if let Some(c) = &self.controls {
             let _ = c._tray.set_tooltip(Some(PANEL));
         }
@@ -578,6 +586,7 @@ impl Studio {
             return;
         }
         if let Some(Work::Early(queued)) = finished {
+            #[cfg(not(target_os = "linux"))]
             if let Some(c) = &mut self.controls {
                 c.capture_escape(false)
             }
@@ -879,6 +888,18 @@ impl Studio {
             .as_ref()
             .and_then(|c| c.warnings.first())
             .unwrap_or(&self.status);
+        #[cfg(target_os = "linux")]
+        let message = if self.worker.is_none()
+            && let Some(controls) = &self.controls
+            && (controls.bound_count() == 0 || message == "已保存，实际按键以桌面授权为准")
+            && matches!(
+                message.as_str(),
+                "准备就绪" | "已保存，实际按键以桌面授权为准"
+            ) {
+            controls.key_status()
+        } else {
+            message
+        };
         if let Some(choice) =
             self.panel
                 .dashboard(ui, &mut self.profile, mode, self.pins.len(), message)
@@ -1026,6 +1047,9 @@ impl App for Studio {
             let rate = ink.feed.rate();
             if rate != self.last_rate {
                 self.last_rate = rate;
+                #[cfg(target_os = "linux")]
+                let _ = controls;
+                #[cfg(not(target_os = "linux"))]
                 let _ = controls._tray.set_tooltip(Some(format!(
                     "瞬影 · 录制中  {rate}/{} fps",
                     self.profile.recording.rate()
@@ -1123,6 +1147,7 @@ impl App for Studio {
                 }
             }
             let done = canvas(ui, active, &mut self.profile);
+            #[cfg(not(target_os = "linux"))]
             if !active.record && (active.editor.has_adjusted_ink() || active.editor.native_ink()) {
                 let title = active.title();
                 active

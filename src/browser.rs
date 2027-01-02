@@ -91,7 +91,12 @@ impl Preferences {
                     .items_center()
                     .h(30)
                     .children(|ui| {
+                        #[cfg(not(target_os = "linux"))]
                         ui.checkbox(&mut s.all_displays, crate::locale::t("同时定格多屏"));
+                        #[cfg(target_os = "linux")]
+                        if ui.button("重新选择屏幕").small().clicked() {
+                            crate::linux::forget_screen()
+                        }
                         ui.checkbox(
                             &mut s.capture_cursor,
                             crate::locale::t("截图时包含鼠标指针"),

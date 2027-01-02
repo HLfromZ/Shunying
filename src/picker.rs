@@ -433,7 +433,11 @@ mod tests {
             id: 9,
             left: -1280,
             top: -120,
-            w: if cfg!(windows) { 1280 } else { 2560 },
+            w: if cfg!(target_os = "macos") {
+                2560
+            } else {
+                1280
+            },
             h: 1800,
             scale: 2.,
             range: 1.,
@@ -446,7 +450,7 @@ mod tests {
             ..Default::default()
         };
         let q = t.area(s).unwrap();
-        let k = if cfg!(windows) { 1 } else { 2 };
+        let k = if cfg!(target_os = "macos") { 2 } else { 1 };
         assert_eq!((q.x, q.y, q.w, q.h), (80 * k, 130 * k, 420 * k, 240 * k));
     }
 }

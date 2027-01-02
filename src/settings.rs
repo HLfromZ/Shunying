@@ -64,14 +64,19 @@ impl Default for Keys {
             return Self {
                 capture: "Alt+A".into(),
                 record: "Alt+W".into(),
-                pin_clipboard: if cfg!(windows) {
+                pin_clipboard: if !cfg!(target_os = "macos") {
                     "Ctrl+Shift+P"
                 } else {
                     "Alt+S"
                 }
                 .into(),
                 screen_ink: "Ctrl+Alt+D".into(),
-                record_ink: if cfg!(windows) { "Ctrl+Alt+D" } else { "Alt+D" }.into(),
+                record_ink: if !cfg!(target_os = "macos") {
+                    "Ctrl+Alt+D"
+                } else {
+                    "Alt+D"
+                }
+                .into(),
                 tools: "1234567890".into(),
             };
         }
@@ -216,6 +221,19 @@ pub fn profile() -> PathBuf {
     })
     .map(PathBuf::from)
     .unwrap_or_else(|| {
+        if cfg!(target_os = "linux") {
+            return std::env::var_os("XDG_DATA_HOME")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .unwrap_or_else(|| {
+                    PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share")
+                })
+                .join(if installed {
+                    "shunying"
+                } else {
+                    "shunying-lab"
+                });
+        }
         let path = if cfg!(windows) {
             "LOCALAPPDATA"
         } else {

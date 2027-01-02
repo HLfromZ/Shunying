@@ -1,4 +1,4 @@
-"""Regenerate or check notices against the exact two-target Cargo resolution."""
+"""Regenerate or check notices against the exact three-target Cargo resolution."""
 import argparse
 from hashlib import sha256
 import json
@@ -7,7 +7,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "licenses"
-TARGETS = {"macOS": "aarch64-apple-darwin", "Windows": "x86_64-pc-windows-msvc"}
+TARGETS = {"macOS": "aarch64-apple-darwin", "Windows": "x86_64-pc-windows-msvc",
+           "Linux": "x86_64-unknown-linux-gnu"}
 PREFIX = ("license", "licence", "copying", "notice", "copyright", "unlicense")
 NESTED = {"tracing-core-0.1.36": "src/spin/LICENSE"}
 
@@ -35,7 +36,7 @@ def generate(check):
             targets.setdefault(key, []).append(name)
     rows = [
         "# Third-party materials", "",
-        "Cargo packages for both release targets, including build dependencies. Each row links to "
+        "Cargo packages for the three desktop targets, including build dependencies. Each row links to "
         "the published version and its notices. Duplicate license files share the same content digest.", "",
         "Where a crate omits the license text at its root, [reviewed mappings](licenses/reviewed.json) "
         "record the specific version, declared license, selected option, source and text digest. "
@@ -49,7 +50,7 @@ def generate(check):
         "Shunying's source tree includes dependency metadata and notices only for this crate. "
         "If you redistribute dispatch source, substantial portions of it, or a binary incorporating it, "
         "verify the applicable copyright and MIT permission notices and include them with that distribution.", "",
-        "System frameworks, FFmpeg, focr and OCR weights are external. See [NOTICE](NOTICE.txt).", "",
+        "System frameworks, GTK, libportal, PipeWire, libpulse, X11, Tesseract, FFmpeg, focr and OCR weights are external. See [NOTICE](NOTICE.txt).", "",
         "| Package | Target | Declared license | Notices |", "|---|---|---|---|"]
     for key, item in sorted(packages.items()):
         folder = Path(item["manifest_path"]).parent

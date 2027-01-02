@@ -26,6 +26,7 @@ unsafe extern "C" {
         h: i32,
         active: bool,
     ) -> bool;
+    #[cfg(not(target_os = "linux"))]
     fn sy_unfocus();
     fn sy_opacity(name: *const c_char, alpha: f32);
     fn sy_choose(out: *mut c_char, n: usize) -> bool;
@@ -54,7 +55,11 @@ pub fn mods() -> (bool, bool) {
     (m & 1 != 0, m & 2 != 0)
 }
 pub fn scale(s: Screen) -> f32 {
-    if cfg!(windows) { s.scale } else { 1. }
+    if !cfg!(target_os = "macos") {
+        s.scale
+    } else {
+        1.
+    }
 }
 pub fn global(s: Screen, p: (f32, f32)) -> (i32, i32) {
     let k = scale(s);
@@ -101,7 +106,10 @@ pub fn hide(name: &str) {
     }
 }
 pub fn unfocus() {
-    unsafe { sy_unfocus() }
+    #[cfg(not(target_os = "linux"))]
+    unsafe {
+        sy_unfocus()
+    }
 }
 pub fn opacity(name: &str, a: f32) {
     unsafe { sy_opacity(CString::new(name).unwrap().as_ptr(), a) }
@@ -142,6 +150,7 @@ pub fn login(enabled: Option<bool>) -> Result<bool, String> {
     }
 }
 
+#[cfg(not(target_os = "linux"))]
 pub fn viewport(name: &str, x: f32, y: f32, w: f32, h: f32) {
     unsafe extern "C" {
         fn sy_viewport(name: *const c_char, x: f32, y: f32, w: f32, h: f32);
@@ -157,6 +166,8 @@ pub fn place_editor(name: &str, mut screen: Screen, r: cpui::Rect) {
     screen.h = (r.h * screen.scale).round() as u32;
     #[cfg(target_os = "macos")]
     screen.place(name, true);
+    #[cfg(target_os = "linux")]
+    screen.place(name, false);
     #[cfg(windows)]
     {
         unsafe extern "C" {
@@ -173,6 +184,7 @@ pub fn place_editor(name: &str, mut screen: Screen, r: cpui::Rect) {
         }
     }
 }
+#[cfg(not(target_os = "linux"))]
 pub fn image_frame(title: &str, r: cpui::Rect, size: (f32, f32)) {
     unsafe extern "C" {
         fn sy_image_frame(title: *const c_char, x: f32, y: f32, w: f32, h: f32);
@@ -195,7 +207,7 @@ pub fn open_path(path: &std::path::Path, reveal: bool) -> Result<(), String> {
     if !full.try_exists().map_err(|e| e.to_string())? {
         return Err("文件或目录已移动".into());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     let ok = {
         unsafe extern "C" {
             fn sy_open_path(path: *const c_char, reveal: bool) -> bool;

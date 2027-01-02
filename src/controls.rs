@@ -1,7 +1,15 @@
+#[cfg(target_os = "linux")]
+pub use crate::linux::Controls;
 use crate::settings::Keys;
+use global_hotkey::hotkey::HotKey;
+
+#[cfg(not(target_os = "linux"))]
 use cpui::Waker;
-use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::HotKey};
+#[cfg(not(target_os = "linux"))]
+use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
+#[cfg(not(target_os = "linux"))]
 use std::sync::mpsc::{self, Receiver};
+#[cfg(not(target_os = "linux"))]
 use tray_icon::{
     Icon, TrayIcon, TrayIconBuilder,
     menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
@@ -25,6 +33,7 @@ pub enum Action {
     Pass,
     ClosePins,
 }
+#[cfg(not(target_os = "linux"))]
 pub struct Controls {
     manager: GlobalHotKeyManager,
     escape: Option<HotKey>,
@@ -67,6 +76,35 @@ pub fn parse(spec: &str) -> Result<HotKey, String> {
         .join("+");
     normalized.parse::<HotKey>().map_err(|e| e.to_string())
 }
+pub(crate) fn validated(k: &Keys) -> Result<Vec<(HotKey, Action)>, String> {
+    let tools = k.tools.to_ascii_lowercase();
+    if tools.len() != 10
+        || !tools.chars().all(allowed_tool_key)
+        || tools
+            .bytes()
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+            != 10
+    {
+        return Err("工具键需为 10 个不重复的数字或字母，避开 F L S G T O P".into());
+    }
+    let mut next = Vec::<(HotKey, Action)>::new();
+    for (label, action) in bindings(k) {
+        if label.is_empty() {
+            continue;
+        }
+        let h = parse(label).map_err(|_| format!("{label} 不是有效的组合键"))?;
+        if action == Action::RecordInk && next.iter().any(|p| p.0 == h && p.1 == Action::ScreenInk)
+        {
+            continue;
+        }
+        if next.iter().any(|p| p.0 == h) {
+            return Err("两个操作不能使用同一快捷键".into());
+        }
+        next.push((h, action))
+    }
+    Ok(next)
+}
 pub fn symbol_pixels() -> Vec<u8> {
     let mut rgb = vec![0u8; 32 * 32 * 4];
     let [_, r, g, b] = crate::chrome::ACTIVE.to_be_bytes();
@@ -85,9 +123,11 @@ pub fn symbol_pixels() -> Vec<u8> {
     }
     rgb
 }
+#[cfg(not(target_os = "linux"))]
 fn symbol() -> Result<Icon, String> {
     Icon::from_rgba(symbol_pixels(), 32, 32).map_err(|e| e.to_string())
 }
+#[cfg(not(target_os = "linux"))]
 impl Controls {
     #[cfg(target_os = "macos")]
     pub fn shot_ready(&self) -> bool {
@@ -142,33 +182,7 @@ impl Controls {
         }
     }
     pub fn replace(&mut self, k: &Keys) -> Result<(), String> {
-        let tools = k.tools.to_ascii_lowercase();
-        if tools.len() != 10
-            || !tools.chars().all(allowed_tool_key)
-            || tools
-                .bytes()
-                .collect::<std::collections::HashSet<_>>()
-                .len()
-                != 10
-        {
-            return Err("工具键需为 10 个不重复的数字或字母，避开 F L S G T O P".into());
-        }
-        let mut next = Vec::<(HotKey, Action)>::new();
-        for (label, action) in bindings(k) {
-            if label.is_empty() {
-                continue;
-            }
-            let h = parse(label).map_err(|_| format!("{label} 不是有效的组合键"))?;
-            if action == Action::RecordInk
-                && next.iter().any(|p| p.0 == h && p.1 == Action::ScreenInk)
-            {
-                continue;
-            }
-            if next.iter().any(|p| p.0 == h) {
-                return Err("两个操作不能使用同一快捷键".into());
-            }
-            next.push((h, action))
-        }
+        let next = validated(k)?;
         let mut old = self.bindings.lock().unwrap();
         let mut fresh = vec![];
         for &(key, _) in &next {

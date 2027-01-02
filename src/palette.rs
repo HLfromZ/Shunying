@@ -28,6 +28,7 @@ mod actions;
 mod colors;
 mod record;
 use actions::*;
+#[cfg(any(not(target_os = "linux"), test))]
 pub fn over_slider(x: f32, y: f32) -> bool {
     hit(slot(SLIDER, Rect::new(0., 0., 0., 0.)), (x, y))
 }
@@ -208,6 +209,7 @@ impl Palette {
         !(matches!(ed.tool, Tool::Crop | Tool::Light | Tool::Pixel | Tool::Blur)
             || ed.tool == Tool::Pen && ed.style.mask != 0)
     }
+    #[cfg(any(not(target_os = "linux"), test))]
     pub fn brightness_track(ed: &Editor) -> Option<Rect> {
         Self::color_tool(ed)
             .then(|| slot(BRIGHTNESS, Rect::new(0., 0., Self::WIDTH, Self::height(ed))))
@@ -348,10 +350,16 @@ impl Palette {
             self.pressed.is_some() || self.dragging.is_some() || p.is_some_and(|p| hit(r, p));
         let old_style = ed.style.clone();
         let old_dim = ed.layer.dim;
-        if !ed.live && self.hot == Some(SLIDER) && ui.input().scroll != 0. {
+        if (!ed.live || cfg!(target_os = "linux"))
+            && self.hot == Some(SLIDER)
+            && ui.input().scroll != 0.
+        {
             ed.adjust(-ui.input().scroll.signum());
         }
-        if !ed.live && self.hot == Some(BRIGHTNESS) && ui.input().scroll != 0. {
+        if (!ed.live || cfg!(target_os = "linux"))
+            && self.hot == Some(BRIGHTNESS)
+            && ui.input().scroll != 0.
+        {
             ed.adjust_brightness(-ui.input().scroll.signum() as i32);
         }
         if self.pressed == Some(BRIGHTNESS)

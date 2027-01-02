@@ -1,6 +1,6 @@
 [package]
 name = "shunying"
-version = "0.7.7"
+version = "0.8.0"
 license = "Apache-2.0"
 readme = "README.md"
 edition = "2024"
@@ -23,7 +23,6 @@ cpui = "0.5.0"
 cpui-icons = "0.5.0"
 cpui-render = "0.5.0"
 global-hotkey = "0.11.0"
-tray-icon = "0.29.0"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "bmp"] }
 ultrahdr-rs = "0.3.5"
 half = "2.7.1"
@@ -34,6 +33,9 @@ zlib-rs = "0.6.10"
 rayon = "1.12.0"
 toml = "1.2.3"
 serde = { version = "1.0.230", features = ["derive"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tray-icon = "0.29.0"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.101.0", features = [

@@ -34,7 +34,7 @@ impl Feed {
 fn code(buf: &[u8], idx: usize) -> f32 {
     (u16::from_le_bytes([buf[2 * idx], buf[2 * idx + 1]]) >> 6) as f32
 }
-fn put(buf: &mut [u8], idx: usize, value: f32) {
+pub(crate) fn put(buf: &mut [u8], idx: usize, value: f32) {
     buf[2 * idx..2 * idx + 2]
         .copy_from_slice(&((value.round().clamp(0., 1023.) as u16) << 6).to_le_bytes())
 }
@@ -73,7 +73,7 @@ fn source_rgb(y: f32, cb: f32, cr: f32) -> [f32; 3] {
     let g = (y - 0.2627 * r - 0.0593 * b) / 0.678;
     to_srgb([r, g, b].map(inverse_pq))
 }
-fn video_codes(rgb: [f32; 3]) -> [f32; 3] {
+pub(crate) fn video_codes(rgb: [f32; 3]) -> [f32; 3] {
     let [r, g, b] = crate::scene::rec2020(rgb).map(|v| pq_word(v) as f32 / 65535.);
     let y = 0.2627 * r + 0.678 * g + 0.0593 * b;
     [

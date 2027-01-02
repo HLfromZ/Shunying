@@ -1,0 +1,52 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Shunying
+Name[zh_CN]=瞬影
+Name[zh_TW]=瞬影
+GenericName=Screenshot and Screen Recorder
+GenericName[zh_CN]=截图与录屏
+Comment=Capture, annotate, pin and record your screen
+Comment[zh_CN]=截取、标注和录制屏幕画面
+Exec=shunying --panel
+Icon=dev.shunying.Shunying
+Terminal=false
+StartupNotify=false
+Categories=Utility;
+Keywords=Screenshot;Recording;Annotation;OCR;HDR;
+Actions=Shot;Record;Ink;Paste;History;Shortcuts;Quit;
+
+[Desktop Action Shot]
+Name=Take screenshot
+Name[zh_CN]=截图
+Exec=shunying --shot
+
+[Desktop Action Record]
+Name=Start or stop recording
+Name[zh_CN]=开始或停止录屏
+Exec=shunying --record-toggle
+
+[Desktop Action Ink]
+Name=Annotation toolbar
+Name[zh_CN]=标注工具栏
+Exec=shunying --ink
+
+[Desktop Action Paste]
+Name=Pin clipboard
+Name[zh_CN]=剪贴板贴图
+Exec=shunying --paste
+
+[Desktop Action History]
+Name=History
+Name[zh_CN]=截图历史
+Exec=shunying --history
+
+[Desktop Action Shortcuts]
+Name=Set up shortcuts
+Name[zh_CN]=设置快捷键
+Exec=shunying --shortcuts
+
+[Desktop Action Quit]
+Name=Quit
+Name[zh_CN]=退出瞬影
+Exec=shunying --quit

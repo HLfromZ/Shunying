@@ -1,8 +1,8 @@
 # 瞬影 Shunying · HDR 截图与录屏
 
-瞬影是一款用 Rust 和 CPUI 开发的 macOS 与 Windows 桌面工具。截取 HDR 画面、标注细节，再把图片贴回原处，或保存为可在普通屏幕上查看的 Ultra HDR JPEG。
+瞬影是一款用 Rust 和 CPUI 开发的 macOS、Windows 与 Linux 桌面工具。截取 HDR 画面、标注细节，再把图片贴回原处，或保存为可在普通屏幕上查看的 Ultra HDR JPEG。
 
-**0.7.7 仅提供源码。** 请在目标系统上构建运行。仓库不提供预编译安装包
+**0.8.0 仅提供源码。** 请在目标系统上构建运行。仓库不提供预编译安装包
 
 [操作指南](docs/DAILY.md) · [构建与测试](docs/BUILD.md) · [版本说明](docs/CANDIDATE.md) · [隐私说明](PRIVACY.md)
 
@@ -39,16 +39,27 @@ python tools/build.py
 
 首次截图或录屏时，按系统提示授予相应权限。录屏还需要本机安装 FFmpeg。新配置默认关闭截图历史、系统声音和麦克风。已有其他版本运行时，可使用[隔离测试配置](docs/BUILD.md#隔离测试)，避免快捷键冲突。
 
+### Linux
+
+面向 x86_64 上的 GNOME 和 KDE Plasma Wayland 会话，优先支持 Arch Linux。按[Linux 依赖说明](docs/BUILD.md#linux-x86_64)准备桌面服务与编译环境
+
+~~~sh
+python3 tools/build.py
+./target/candidate/release/shunying --panel
+~~~
+
+建议[安装本地应用包](docs/BUILD.md#可选的本地应用打包)后再设置全局快捷键，让桌面识别应用。首次截图在系统窗口中选择一块屏幕。画面通过 PipeWire 获取，选区、工具栏和原位贴图使用 XWayland。Linux 暂用 SDR 预览，HDR 文件输出需要输入画面保有高光信息。窗口识别、自动滚动及多屏限制见[操作指南](docs/DAILY.md#linux-桌面)
+
 ## 常用操作
 
-| 操作 | macOS | Windows |
+| 操作 | macOS | Windows / Linux 建议键位 |
 | --- | --- | --- |
 | 开始截图或完成滚动拼接 | Option + A | Alt + A |
 | 选择录制区域或停止录制 | Option + W | Alt + W |
 | 贴出剪贴板图片 | Option + S | Ctrl + Shift + P |
 | 显示或隐藏屏幕标注工具栏 | Control + Option + D | Ctrl + Alt + D |
 
-截图后按 **Enter** 复制、**S** 保存、**T** 原位贴图、**O** 识别文字或 **L** 滚动截图。滚动时焦点可以留在原应用，直接按 **Esc** 取消。录屏框选时按 **F** 扩至全屏，按 **Enter** 开始录制。
+截图后按 **Enter** 复制、**S** 保存、**T** 原位贴图、**O** 识别文字或 **L** 滚动截图。在 Mac 和 Windows 上滚动时可直接按 **Esc** 取消，Linux 可用滚动工具栏取消。录屏框选时按 **F** 扩至全屏，按 **Enter** 开始录制。
 
 ## 参与项目
 

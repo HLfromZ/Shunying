@@ -122,10 +122,11 @@ impl Workspace {
             (Button::Fit, Rect::new(w - 58., 6., 50., 30.), "适应"),
         ]
     }
-    pub fn sync(&mut self, ed: &Editor, title: &str, size: P) {
+    pub fn sync(&mut self, ed: &Editor, _title: &str, size: P) {
         let rect = ed.image_rect();
         if self.shown != Some((rect, size)) {
-            platform::image_frame(title, rect, size);
+            #[cfg(not(target_os = "linux"))]
+            platform::image_frame(_title, rect, size);
             self.shown = Some((rect, size))
         }
     }

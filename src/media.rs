@@ -85,7 +85,7 @@ unsafe extern "C" {
     fn shunying_stream_audio(handle: *mut c_void, mic: bool, data: *mut f32, len: i32) -> i32;
     fn shunying_stream_close(handle: *mut c_void);
 }
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "linux", windows))]
 unsafe extern "C" {
     fn shunying_audio_open(mic: bool) -> *mut c_void;
     fn shunying_audio_read(handle: *mut c_void, data: *mut f32, len: i32) -> i32;
@@ -97,10 +97,10 @@ pub fn microphone_status(request: bool) -> i32 {
     unsafe { shunying_microphone_status(request) }
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "linux", windows))]
 struct AudioDevice(*mut c_void);
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "linux", windows))]
 impl Drop for AudioDevice {
     fn drop(&mut self) {
         // Release the endpoint while this worker's COM apartment is still alive.
@@ -116,14 +116,19 @@ pub struct Stream {
 
     #[cfg(target_os = "macos")]
     handle: *mut c_void,
-    #[cfg(target_os = "windows")]
+    #[cfg(target_os = "linux")]
+    capture: crate::linux::Source,
+    #[cfg(any(target_os = "linux", windows))]
     inputs: Vec<(AudioSource, AudioDevice)>,
     #[cfg(target_os = "windows")]
     capture: crate::dx::RegionStream,
 }
 
 impl Stream {
-    pub fn open(region: Region) -> Result<Self, String> {
+    pub fn open(
+        region: Region,
+        #[cfg(target_os = "linux")] portal: Option<crate::linux::Source>,
+    ) -> Result<Self, String> {
         let r = region;
         if r.w == 0 || r.h == 0 || !r.scale.is_finite() || r.scale <= 0. {
             return Err("Empty capture region".into());
@@ -163,8 +168,14 @@ impl Stream {
                 pixels,
             })
         }
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "linux", windows))]
         {
+            #[cfg(target_os = "linux")]
+            let capture = {
+                crate::studio::trace(format!("PipeWire recording display={}", r.display));
+                crate::linux::Source::video_source(portal, r.cursor)?
+            };
+            #[cfg(windows)]
             let capture =
                 crate::dx::RegionStream::open(r.display, r.x, r.y, r.w, r.h, r.cursor, r.fps)
                     .map_err(|e| format!("Windows Graphics Capture: {e}"))?;
@@ -173,7 +184,7 @@ impl Stream {
                 let ptr = unsafe { shunying_audio_open(source == AudioSource::Microphone) };
                 if ptr.is_null() {
                     return Err(match source {
-                        AudioSource::System => "WASAPI: default audio output unavailable",
+                        AudioSource::System => "无法录制系统声音，请检查默认输出设备",
                         AudioSource::Microphone => "microphone-unavailable",
                     }
                     .into());
@@ -193,14 +204,8 @@ impl Stream {
                 region,
             })
         }
-        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-        {
-            let _ = pixels;
-            Err("No region stream on this platform".into())
-        }
     }
 
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub fn pack_video(&mut self, output: Region) -> bool {
         #[cfg(target_os = "macos")]
         {
@@ -257,9 +262,17 @@ impl Stream {
                 .read(&mut self.pixels, timeout_ms as u64, &mut self.timestamp_ns)
                 .map_err(|e| format!("Windows Graphics Capture: {e}"))
         }
-        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        #[cfg(target_os = "linux")]
         {
-            Err("Unsupported platform".into())
+            if let Some(time) = self
+                .capture
+                .video(self.region, &mut self.pixels, timeout_ms)?
+            {
+                self.timestamp_ns = time;
+                Ok(true)
+            } else {
+                Ok(false)
+            }
         }
     }
 
@@ -274,7 +287,7 @@ impl Stream {
                 out.len() as i32,
             )
         };
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "linux", windows))]
         let count = {
             let (_, device) = self
                 .inputs
@@ -283,8 +296,7 @@ impl Stream {
                 .ok_or("Audio input disabled")?;
             unsafe { shunying_audio_read(device.0, out.as_mut_ptr(), out.len() as i32) }
         };
-        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-        let count = -1i32;
+
         usize::try_from(count).map_err(|_| "Audio device stopped".into())
     }
 }
@@ -305,6 +317,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg_attr(target_os = "linux", allow(clippy::too_many_arguments))]
 pub fn run(
     screen: Screen,
     area: Area,
@@ -313,6 +326,7 @@ pub fn run(
     stop: &AtomicBool,
     limit: Option<Duration>,
     overlay: crate::movie_ink::Feed,
+    #[cfg(target_os = "linux")] portal: Option<crate::linux::Source>,
 ) -> Result<crate::saved::Saved, String> {
     let audio = opts.format == RecordingFormat::Mp4;
     let (w, h) = (area.w & !1, area.h & !1);
@@ -328,7 +342,7 @@ pub fn run(
         scale: screen.scale,
         hdr: opts.hdr
             && opts.format != RecordingFormat::Gif
-            && (cfg!(windows) || screen.range > 1.),
+            && (!cfg!(target_os = "macos") || screen.range > 1.),
         cursor: opts.cursor,
         sound: audio && opts.system_audio,
         microphone: audio && opts.microphone,
@@ -340,7 +354,11 @@ pub fn run(
     if region.microphone && microphone_status(true) != 1 {
         return Err("麦克风尚未授权或不可用".into());
     }
-    let mut source = Stream::open(region)?;
+    let mut source = Stream::open(
+        region,
+        #[cfg(target_os = "linux")]
+        portal,
+    )?;
     let actual = source.region;
     if !source.pack_video(actual) {
         return Err("无法初始化显卡视频转换器".into());

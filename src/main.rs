@@ -8,6 +8,8 @@ mod desktop;
 #[cfg(windows)]
 mod dx;
 mod editor;
+#[cfg(target_os = "linux")]
+mod linux;
 mod live;
 mod locale;
 mod media;
@@ -45,6 +47,8 @@ use std::{
 
 fn main() {
     let result = entry();
+    #[cfg(target_os = "linux")]
+    linux::shutdown();
     let code = if result.is_ok() { 0 } else { 1 };
     let text = match result {
         Ok(v) => v,
@@ -64,6 +68,13 @@ fn main() {
 fn entry() -> Result<String, String> {
     if std::env::args().nth(1).as_deref() == Some("--version") {
         return Ok(format!("Shunying {}", env!("CARGO_PKG_VERSION")));
+    }
+    #[cfg(target_os = "linux")]
+    if !matches!(
+        std::env::args().nth(1).as_deref(),
+        Some("--chart" | "--levels" | "--inspect" | "--ocr" | "--import-039")
+    ) {
+        linux::prepare()?;
     }
     #[cfg(windows)]
     unsafe {
@@ -117,6 +128,10 @@ fn entry() -> Result<String, String> {
                 img.headroom()
             ))
         };
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(result) = linux::dispatch(command, &dir, &prefs) {
+        return result;
     }
     let screens = desktop::monitors();
     if command == "--screens" {
@@ -189,6 +204,8 @@ fn entry() -> Result<String, String> {
                 &AtomicBool::new(false),
                 Some(Duration::from_secs(secs)),
                 Default::default(),
+                #[cfg(target_os = "linux")]
+                None,
             )
             .and_then(|saved| match saved.warning {
                 Some(warning) => Err(format!("{warning} · {}", saved.path.display())),

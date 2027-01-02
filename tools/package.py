@@ -88,7 +88,9 @@ def package(out, source=False, preview=False, offline=False, identifier=None):
     elif os.name == "nt":
         target = "Windows-x64"
     else:
-        raise SystemExit("Build binaries on macOS or Windows")
+        if not sys.platform.startswith("linux") or os.uname().machine != "x86_64":
+            raise SystemExit("Build binaries on macOS, Windows or Linux x86_64")
+        target = "Linux-x86_64"
     name = f"{label}-{target}.zip"
     final = out / name
     if final.exists():
@@ -106,6 +108,11 @@ def package(out, source=False, preview=False, offline=False, identifier=None):
             if os.name == "nt":
                 resources(stage)
                 shutil.copy2(binary, stage / "Shunying.exe")
+            elif sys.platform.startswith("linux"):
+                resources(stage)
+                shutil.copy2(binary, stage / "shunying")
+                for asset in ("dev.shunying.Shunying.desktop", "dev.shunying.Shunying.svg", "install.sh"):
+                    shutil.copy2(ROOT / "linux" / asset, stage / asset)
             else:
                 mac_bundle(stage, binary, preview, identifier)
         archive = Path(tmp) / name

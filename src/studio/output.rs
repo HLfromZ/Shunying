@@ -44,7 +44,7 @@ pub(super) fn save(
 }
 
 pub(super) fn copy(image: crate::clipboard::Image, history: Option<(Pending, Arc<Scene>)>) -> Job {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     let image = {
         let mut image = image;
         image.publish()?;
